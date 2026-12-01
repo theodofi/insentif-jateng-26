@@ -4,3 +4,8 @@ export const teacherUploadLinks = Object.freeze({
   berjalanJanJun: 'https://docs.google.com/forms/d/e/1FAIpQLSfXcEB1EOV1b8n8w8H-tpRYZjsBjGT48hycdQP3Lu5CPwb-5A/viewform',
   berjalanJulDes: 'https://docs.google.com/forms/d/e/1FAIpQLSe6m3kVWFc-Ue8bGXwg4E4hfk8EUSMhluyBd6XcFu7KS31dRQ/viewform?usp=publish-editor'
 });
+
+export const spkkUploadLinks = Object.freeze({
+  ajuanSpkkJanJun: 'https://docs.google.com/forms/d/e/1FAIpQLSfxrBymaLpMdPsPrdy7yNxjoVDY0k43xRIb6A3-IQ2k87mPHA/viewform',
+  berjalanSpkkJanJun: 'https://docs.google.com/forms/d/e/1FAIpQLSfZL71tAamCB2F2s-Wdj1QWZpyMO-GvVSjvgTW34JJrPnTixQ/viewform'
+});

@@ -58,6 +58,14 @@ The verified Google ID token is held in `localStorage` so the user can switch am
 
 After configuring both Juli-Desember endpoints and deploying, check all public monitors, sign in with an allowlisted account, open each admin panel from the profile menu, and verify that non-allowlisted Google accounts are rejected before testing admin reads, status saves, and PDF generation.
 
+### Tenaga Kependidikan SPKK dashboards
+
+The SPKK public dashboards are `/pantau/spkk/ajuan.html` and `/pantau/spkk/berjalan.html`; the admin dashboards are `/admin/spkk/ajuan.html` and `/admin/spkk/berjalan.html`. They use four independent workflows: `ajuanSpkkJanJun`, `ajuanSpkkJulDes`, `berjalanSpkkJanJun`, and `berjalanSpkkJulDes`. Their endpoint placeholders in `APPS_SCRIPT_ENDPOINTS` deliberately return `api_not_configured` until separate SPKK backends are deployed. Never point them to a teacher deployment: admin actions can modify its spreadsheet and Drive files.
+
+For each workflow, create a separate spreadsheet and Apps Script project. Use the corresponding teacher Apps Script source for its category and semester as the starting point, replacing the spreadsheet, PDF template, output folder, and upload folder IDs with the SPKK resources, and verify the sheet names, form response columns, admin allowlist, and OAuth setup. The source must retain the monitor, authenticated admin, verification, and PDF API contracts used by the dashboard. Deploy each project as described above and set its `/exec` URL in the matching SPKK endpoint entry. The teacher checklists are currently reused as a starting point and must be adapted together with the Apps Script and SPKK forms when the actual requirements are finalized.
+
+The existing SPKK Januari-Juni form links are in `spkkUploadLinks` in `src/config/teacherUploadLinks.js`. Add the two Juli-Desember form links there when available. Until then the upload section explicitly marks those links as unavailable. SPKK payment statuses are not shown because the existing payment-status source is for teachers; configure a separate verified source before adding them.
+
 ### Home-page teacher search
 
 The public teacher search keeps its CAPTCHA and three-search daily limit. Public CAPTCHA/search requests use the same-origin Netlify proxy rather than calling Apps Script directly from the browser. Admin searches bypass that daily quota and CAPTCHA only after the teacher-search Apps Script verifies the Google ID token and its email against `SEARCH_ADMIN_EMAILS` in `apps-script/Data Insentif/Search.gs`. Admin requests are sent through the Netlify function so the ID token is carried in a POST body rather than a URL.

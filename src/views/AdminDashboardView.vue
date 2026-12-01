@@ -24,14 +24,19 @@
         combined: {
             type: Boolean,
             default: false
+        },
+        audience: {
+            type: String,
+            default: 'guru'
         }
     });
+    const isSpkk = computed(() => props.audience === 'spkk');
     const isBerjalan = computed(() => props.workflow.startsWith('berjalan'));
     const dataWorkflows = computed(() => props.combined ? [{
-        workflow: `${props.workflow.startsWith('berjalan') ? 'berjalan' : 'ajuan'}JanJun`,
+        workflow: props.workflow.replace(/(?:JanJun|JulDes)$/, 'JanJun'),
         period: 'Januari-Juni'
     }, {
-        workflow: `${props.workflow.startsWith('berjalan') ? 'berjalan' : 'ajuan'}JulDes`,
+        workflow: props.workflow.replace(/(?:JanJun|JulDes)$/, 'JulDes'),
         period: 'Juli-Desember'
     }] : [{
         workflow: props.workflow,
@@ -202,7 +207,7 @@
     const editStatus = ref('');
     const statusInput = ref(null);
     const checklistDocuments = computed(() =>
-        (editing.value?.workflow || props.workflow) === 'ajuanJulDes' ?
+        (editing.value?.workflow || props.workflow).endsWith('JulDes') ?
             ajuanJulDesDocuments :
             ajuanDocuments
     );
@@ -396,7 +401,7 @@
                         return { ...source, error };
                     }
                 })),
-                portalApi.getAdminPaymentStatuses()
+                isSpkk.value ? Promise.resolve({ statuses: [] }) : portalApi.getAdminPaymentStatuses()
             ]);
             if (!Array.isArray(paymentData?.statuses) ||
                 !paymentData.statuses.every(item => typeof item?.name === 'string' && typeof item?.status === 'string')) {
@@ -553,7 +558,7 @@
     }
     function editRow(row) {
         if (!Number(row.barisAsli)) {
-            errorMessage.value = 'Belum ada data pengumpulan untuk guru ini. Status belum dapat disimpan.';
+            errorMessage.value = `Belum ada data pengumpulan untuk ${isSpkk.value ? 'tenaga kependidikan' : 'guru'} ini. Status belum dapat disimpan.`;
             return;
         }
         errorMessage.value = '';
@@ -719,13 +724,13 @@
         const headers = [
             'No',
             ...(props.combined ? ['Periode'] : []),
-            'Nama Guru',
+            isSpkk.value ? 'Nama Tenaga Kependidikan' : 'Nama Guru',
             'Kab/Kota',
             'Satminkal / Sekolah',
             'Keterangan',
             'Status Verval',
             'Status Cetak',
-            'Status Pembayaran'
+            ...(!isSpkk.value ? ['Status Pembayaran'] : [])
         ];
         const exportData = props.combined ? teacherGroups.value.flat() : filteredData.value;
         const rows = exportData.map(row => [
@@ -737,7 +742,7 @@
             row.keterangan,
             reviewStatusLabel(row),
             row.statusPrint,
-            row.statusPembayaran
+            ...(!isSpkk.value ? [row.statusPembayaran] : [])
         ]);
         const csv = `\uFEFF${[headers, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n')}`;
         const blob = new Blob([csv], {
@@ -746,7 +751,7 @@
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = `${props.combined ? (props.workflow.startsWith('berjalan') ? 'berjalan' : 'ajuan') : props.workflow}-rekap.csv`;
+        link.download = `${props.combined ? `${isBerjalan.value ? 'berjalan' : 'ajuan'}${isSpkk.value ? '-spkk' : ''}` : props.workflow}-rekap.csv`;
         link.click();
         URL.revokeObjectURL(url);
     }
@@ -847,7 +852,7 @@
                         <option value="belum_dicek">Belum diverifikasi</option>
                         <option value="perbaikan">Perbaikan</option>
                     </select>
-                    <select v-model="paymentFilter" class="form-select" aria-label="Filter status pembayaran">
+                    <select v-if="!isSpkk" v-model="paymentFilter" class="form-select" aria-label="Filter status pembayaran">
                         <option value="">Semua status pembayaran</option>
                         <option v-for="status in paymentStatusOptions" :key="status" :value="status">{{ status }}</option>
                         <option v-if="hasMissingPaymentStatus" value="__empty__">Belum diisi</option>
@@ -870,7 +875,7 @@
                             <div class="flex gap-2"><dt class="w-32 shrink-0 text-gray-500">Cetak</dt>
                                 <dd class="mb-0 text-gray-800">{{ mergedFieldValue(teacherRows, 'statusPrint') }}</dd>
                             </div>
-                            <div class="flex gap-2"><dt class="w-32 shrink-0 text-gray-500">Pembayaran</dt>
+                            <div v-if="!isSpkk" class="flex gap-2"><dt class="w-32 shrink-0 text-gray-500">Pembayaran</dt>
                                 <dd class="mb-0 text-gray-800">{{ mergedFieldValue(teacherRows, 'statusPembayaran') }}</dd>
                             </div>
                         </dl>
@@ -901,7 +906,7 @@
                             <div class="flex gap-2"><dt class="w-20 shrink-0 text-gray-500">Cetak</dt>
                                 <dd class="mb-0 text-gray-800">{{ row.statusPrint || '—' }}</dd>
                             </div>
-                            <div class="flex gap-2"><dt class="w-32 shrink-0 text-gray-500">Pembayaran</dt>
+                            <div v-if="!isSpkk" class="flex gap-2"><dt class="w-32 shrink-0 text-gray-500">Pembayaran</dt>
                                 <dd class="mb-0 text-gray-800">{{ row.statusPembayaran || '—' }}</dd>
                             </div>
                         </dl>
@@ -918,11 +923,11 @@
                         <thead class="table-light">
                             <tr>
                                 <th><button class="sort-button" @click="sortBy('no')">No <span>{{ sortKey === 'no' ? (sortAscending ? '▲' : '▼') : '↕' }}</span></button></th>
-                                <th><button class="sort-button" @click="sortBy('nama')">Nama Guru <span>{{ sortKey === 'nama' ? (sortAscending ? '▲' : '▼') : '↕' }}</span></button></th>
+                                <th><button class="sort-button" @click="sortBy('nama')">Nama {{ isSpkk ? 'Tenaga Kependidikan' : 'Guru' }} <span>{{ sortKey === 'nama' ? (sortAscending ? '▲' : '▼') : '↕' }}</span></button></th>
                                 <th><button class="sort-button" @click="sortBy('kabkota')">Kab/Kota <span>{{ sortKey === 'kabkota' ? (sortAscending ? '▲' : '▼') : '↕' }}</span></button></th>
                                 <th>Satminkal / Sekolah</th>
                                 <th>Cetak</th>
-                                <th>Status Pembayaran</th>
+                                <th v-if="!isSpkk">Status Pembayaran</th>
                                 <th v-if="combined">Periode</th>
                                 <th>Keterangan</th>
                                 <th>Verval</th>
@@ -939,7 +944,7 @@
                                             <td :rowspan="teacherRows.length">{{ mergedFieldValue(teacherRows, 'kabkota') }}</td>
                                             <td :rowspan="teacherRows.length" class="min-w-48">{{ mergedFieldValue(teacherRows, 'satminkal') }}</td>
                                             <td :rowspan="teacherRows.length">{{ mergedFieldValue(teacherRows, 'statusPrint') }}</td>
-                                            <td :rowspan="teacherRows.length">{{ mergedFieldValue(teacherRows, 'statusPembayaran') }}</td>
+                                            <td v-if="!isSpkk" :rowspan="teacherRows.length">{{ mergedFieldValue(teacherRows, 'statusPembayaran') }}</td>
                                         </template>
                                         <td>{{ row.periode }}</td>
                                         <td><span :class="statusBadge(row.keterangan)">{{ row.keterangan || 'Belum Mengumpulkan' }}</span></td>
@@ -955,14 +960,14 @@
                                     <td>{{ row.kabkota }}</td>
                                     <td class="min-w-48">{{ row.satminkal }}</td>
                                     <td>{{ row.statusPrint || '—' }}</td>
-                                    <td>{{ row.statusPembayaran || '—' }}</td>
+                                    <td v-if="!isSpkk">{{ row.statusPembayaran || '—' }}</td>
                                     <td><span :class="statusBadge(row.keterangan)">{{ row.keterangan || 'Belum Mengumpulkan' }}</span></td>
                                     <td><span :class="[reviewBadge(row), 'text-start']">{{ reviewStatusLabel(row) }}</span></td>
                                     <td><button class="btn btn-sm btn-outline-primary text-nowrap" :disabled="!Number(row.barisAsli)" @click="editRow(row)">Verval</button></td>
                                 </tr>
                             </template>
                             <tr v-if="!pageData.length">
-                                <td :colspan="combined ? 10 : 9" class="py-5 text-center text-sm text-gray-500">Tidak ada data yang sesuai filter.</td>
+                                <td :colspan="(combined ? 10 : 9) - (isSpkk ? 1 : 0)" class="py-5 text-center text-sm text-gray-500">Tidak ada data yang sesuai filter.</td>
                             </tr>
                         </tbody>
                     </table>
@@ -979,7 +984,7 @@
                         <h3 class="mb-1 text-lg font-bold text-gray-900">Riwayat PDF</h3>
                         <p class="mb-0 text-xs text-gray-500">{{ pdfList.length }} berkas tersimpan di Drive</p>
                     </div>
-                    <button class="btn d-inline-flex align-items-center gap-2" :class="processing ? 'btn-danger' : 'btn-success'" type="button" :disabled="loading" :aria-busy="processing" @click="processAllPdfs">
+                    <button class="btn d-inline-flex align-items-center gap-2" :class="processing ? 'btn-danger' : 'btn-success'" type="button" :disabled="loading || !availableWorkflows.length" :aria-busy="processing" @click="processAllPdfs">
               <i class="fa-solid" :class="processing ? 'fa-stop' : 'fa-print'"></i>{{ processing ? 'Hentikan Proses' : 'Cetak PDF Lengkap' }}
             </button>
                 </div>
@@ -1032,7 +1037,7 @@
                     </div>
                     <div class="preview-frame relative flex w-full items-center justify-center rounded-xl border border-gray-200 bg-gray-50">
                         <iframe v-if="previewLink" :key="previewLink" :src="previewLink" title="Pratinjau berkas" class="h-full w-full rounded-xl border-0"></iframe>
-                        <p v-else class="mb-0 text-sm font-semibold text-gray-500">Guru belum mengunggah file ini.</p>
+                        <p v-else class="mb-0 text-sm font-semibold text-gray-500">{{ isSpkk ? 'Tenaga kependidikan' : 'Guru' }} belum mengunggah file ini.</p>
                     </div>
                     <div class="rounded-xl border border-gray-200 bg-white p-2 shadow-sm md:p-2">
                         <div class="mb-2 flex flex-wrap items-center justify-between gap-2">

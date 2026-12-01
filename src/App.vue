@@ -27,6 +27,16 @@
       to: '/admin/berjalan.html',
       label: 'Panel Admin Bulan Berjalan',
       icon: 'fa-solid fa-calendar-check'
+    },
+    {
+      to: '/admin/spkk/ajuan.html',
+      label: 'Panel Admin Ajuan Tenaga Kependidikan SPKK',
+      icon: 'fa-solid fa-file-circle-check'
+    },
+    {
+      to: '/admin/spkk/berjalan.html',
+      label: 'Panel Admin Bulan Berjalan Tenaga Kependidikan SPKK',
+      icon: 'fa-solid fa-calendar-check'
     }
   ];
   const route = useRoute();

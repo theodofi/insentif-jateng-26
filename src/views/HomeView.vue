@@ -6,74 +6,34 @@
     ref
   } from 'vue';
   import portalApi from '../services/api.js';
+  import { regions } from '../config/regions.js';
   const deviceIdStorageKey = 'teacher-search-device-id-v1';
-  const regions = [
-    ['KAB. BANJARNEGARA', 'Kab Banjarnegara'],
-    ['KAB. BANYUMAS', 'Kab Banyumas'],
-    ['KAB. BATANG', 'Kab Batang'],
-    ['KAB. BLORA', 'Kab Blora'],
-    ['KAB. BOYOLALI', 'Kab Boyolali'],
-    ['KAB. BREBES', 'Kab Brebes'],
-    ['KAB. CILACAP', 'Kab Cilacap'],
-    ['KAB. DEMAK', 'Kab Demak'],
-    ['KAB. GROBOGAN', 'Kab Grobogan'],
-    ['KAB. JEPARA', 'Kab Jepara'],
-    ['KAB. KARANGANYAR', 'Kab Karanganyar'],
-    ['KAB. KEBUMEN', 'Kab Kebumen'],
-    ['KAB. KENDAL', 'Kab Kendal'],
-    ['KAB. KLATEN', 'Kab Klaten'],
-    ['KAB. KUDUS', 'Kab Kudus'],
-    ['KAB. MAGELANG', 'Kab Magelang'],
-    ['KAB. PATI', 'Kab Pati'],
-    ['KAB. PEKALONGAN', 'Kab Pekalongan'],
-    ['KAB. PEMALANG', 'Kab Pemalang'],
-    ['KAB. PURBALINGGA', 'Kab Purbalingga'],
-    ['KAB. PURWOREJO', 'Kab Purworejo'],
-    ['KAB. REMBANG', 'Kab Rembang'],
-    ['KAB. SEMARANG', 'Kab Semarang'],
-    ['KAB. SRAGEN', 'Kab Sragen'],
-    ['KAB. SUKOHARJO', 'Kab Sukoharjo'],
-    ['KAB. TEGAL', 'Kab Tegal'],
-    ['KAB. TEMANGGUNG', 'Kab Temanggung'],
-    ['KAB. WONOGIRI', 'Kab Wonogiri'],
-    ['KAB. WONOSOBO', 'Kab Wonosobo'],
-    ['KOTA MAGELANG', 'Kota Magelang'],
-    ['KOTA PEKALONGAN', 'Kota Pekalongan'],
-    ['KOTA SALATIGA', 'Kota Salatiga'],
-    ['KOTA SEMARANG', 'Kota Semarang'],
-    ['KOTA SURAKARTA', 'Kota Surakarta'],
-    ['KOTA TEGAL', 'Kota Tegal']
-  ];
   const teacherMonitorLinks = [{
-      label: 'Pantau Ajuan',
-      description: 'Pantau status berkas Ajuan Januari-Juni dan Juli-Desember 2026.',
+      label: 'Unggah dan Pantau Ajuan',
+      description: 'Unggah dan Pantau berkas Ajuan Januari-Juni dan Juli-Desember 2026.',
       icon: 'fa-file-circle-check',
       url: '/pantau/ajuan.html',
       toast: 'Membuka Pantauan Ajuan...'
     },
     {
-      label: 'Pantau Bulan Berjalan',
-      description: 'Pantau status berkas Bulan Berjalan Januari-Juni dan Juli-Desember 2026.',
+      label: 'Unggah dan Pantau Bulan Berjalan',
+      description: 'Unggah dan Pantau berkas Bulan Berjalan Januari-Juni dan Juli-Desember 2026.',
       icon: 'fa-calendar-check',
       url: '/pantau/berjalan.html',
       toast: 'Membuka Pantauan Bulan Berjalan...'
     }
   ];
   const spkkCards = [{
-      title: 'Berkas Ajuan',
-      description: 'Berkas Ajuan Tenaga Kependidikan SPKK Januari-Juni dan Juli-Desember',
-      icon: 'fa-file-arrow-up',
-      color: 'blue',
-      uploadUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSfxrBymaLpMdPsPrdy7yNxjoVDY0k43xRIb6A3-IQ2k87mPHA/viewform',
-      uploadToast: 'Membuka Form Upload Ajuan Sem 1...'
+      label: 'Unggah dan Pantau Ajuan',
+      description: 'Unggah dan pantau berkas Ajuan Tenaga Kependidikan SPKK Januari-Juni dan Juli-Desember.',
+      icon: 'fa-file-circle-check',
+      url: '/pantau/spkk/ajuan.html'
     },
     {
-      title: 'Bulan Berjalan',
-      description: 'Berkas Bulan Berjalan Tenaga Kependidikan SPKK Januari-Juni dan Juli-Desember',
+      label: 'Unggah dan Pantau Bulan Berjalan',
+      description: 'Unggah dan pantau berkas Bulan Berjalan Tenaga Kependidikan SPKK Januari-Juni dan Juli-Desember.',
       icon: 'fa-calendar-check',
-      color: 'green',
-      uploadUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSfZL71tAamCB2F2s-Wdj1QWZpyMO-GvVSjvgTW34JJrPnTixQ/viewform',
-      uploadToast: 'Membuka Form Upload Berjalan Sem 1...'
+      url: '/pantau/spkk/berjalan.html'
     }
   ];
   const generalLinks = [{
@@ -599,30 +559,20 @@
         </div>
         <h2 class="mb-0 text-2xl font-bold text-gray-800">Layanan Pemberkasan Tenaga Kependidikan SPKK 2026</h2>
         <p class="mb-0 text-sm text-gray-500 mt-2 max-w-2xl mx-auto">
-          Pastikan Anda mengunggah pada kategori yang tepat (Berkas Ajuan Awal atau Laporan Bulan Berjalan).
+          Pilih pantauan untuk melihat status dan mengunggah berkas pada periode yang sesuai.
         </p>
       </div>
-      <div class="home-service-grid grid grid-cols-1 md:grid-cols-2 gap-5">
-        <article v-for="card in spkkCards" :key="card.title" class="home-service-card bg-white p-5 rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-all relative overflow-hidden group">
-          <div class="absolute top-0 left-0 w-1.5 h-full transition-colors" :class="card.color === 'green' ? 'bg-green-500 group-hover:bg-green-600' : 'bg-blue-500 group-hover:bg-blue-600'"></div>
-          <div class="home-service-card-heading flex items-start gap-4 mb-5 pl-2">
-            <div class="p-2.5 rounded-lg" :class="card.color === 'green' ? 'bg-green-50 text-green-600' : 'bg-blue-50 text-blue-600'">
-              <i class="fa-solid text-xl" :class="card.icon"></i>
-            </div>
-            <div>
-              <h3 class="mb-0 font-bold text-gray-800 text-lg">{{ card.title }}</h3>
-              <p class="mb-0 text-xs text-gray-500 mt-0.5">{{ card.description }}</p>
-            </div>
-          </div>
-          <div class="flex gap-3 pl-2">
-            <a :href="card.uploadUrl" target="_blank" rel="noopener noreferrer" class="text-xs py-2 flex-1" :class="card.color === 'green' ? 'btn-secondary' : 'btn-primary'" @click="showToast(card.uploadToast)">
-              <i class="fa-solid fa-upload mr-1.5"></i>Unggah
-            </a>
-            <span aria-disabled="true" title="Tautan belum tersedia" class="btn-outline text-xs py-2 flex-1 flex items-center justify-center opacity-60 cursor-not-allowed" :class="card.color === 'green' ? 'border-emerald-200 text-emerald-700' : 'border-blue-200 text-blue-700'">
-                <i class="fa-solid fa-magnifying-glass mr-1.5"></i>Pantau
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <RouterLink v-for="card in spkkCards" :key="card.url" :to="card.url" class="home-monitor-button flex items-center justify-between gap-4 rounded-xl border border-blue-200 bg-blue-50 p-4 text-blue-800 transition-colors hover:bg-blue-100">
+          <span class="flex items-center gap-3">
+              <i class="fa-solid text-xl" :class="card.icon" aria-hidden="true"></i>
+              <span>
+                <span class="block font-bold">{{ card.label }}</span>
+                <span class="block text-xs text-blue-700">{{ card.description }}</span>
               </span>
-          </div>
-        </article>
+          </span>
+          <i class="fa-solid fa-arrow-right shrink-0" aria-hidden="true"></i>
+        </RouterLink>
       </div>
     </section>
   </div>

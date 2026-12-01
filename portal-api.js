@@ -4,7 +4,11 @@
         'ajuanJanJun',
         'ajuanJulDes',
         'berjalanJanJun',
-        'berjalanJulDes'
+        'berjalanJulDes',
+        'ajuanSpkkJanJun',
+        'ajuanSpkkJulDes',
+        'berjalanSpkkJanJun',
+        'berjalanSpkkJulDes'
     ]);
     const adminMethods = new Set([
         'ambilDataAntreanAdmin',
@@ -388,7 +392,7 @@
     }
 
     async function initializeAdmin(workflow) {
-        if (!['ajuanJanJun', 'ajuanJulDes', 'berjalanJanJun', 'berjalanJulDes'].includes(workflow)) throw new Error('bad_request');
+        if (!monitorWorkflows.has(workflow)) throw new Error('bad_request');
         activeWorkflow = workflow;
         const session = getAdminSession();
         let sessionError;

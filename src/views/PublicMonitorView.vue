@@ -1,11 +1,13 @@
 <script setup>
   import {
     computed,
+    onUnmounted,
     ref,
     watch
   } from 'vue';
   import portalApi from '../services/api.js';
-  import { teacherUploadLinks } from '../config/teacherUploadLinks.js';
+  import { regions } from '../config/regions.js';
+  import { teacherUploadLinks, spkkUploadLinks } from '../config/teacherUploadLinks.js';
   const props = defineProps({
     workflow: {
       type: String,
@@ -22,38 +24,24 @@
     combined: {
       type: Boolean,
       default: false
+    },
+    audience: {
+      type: String,
+      default: 'guru'
     }
   });
   const singlePageData = ref([]);
   const combinedRows = ref([]);
-  const totalCount = ref(0);
   const filteredCount = ref(0);
-  const submittedCount = ref(0);
-  const pendingCount = ref(0);
-  const correctionCount = ref(0);
-  const summaryByPeriod = ref([]);
-  const overviewCards = [{
-    key: 'submitted',
-    label: 'Sudah Mengumpulkan',
-    cardClass: 'border-green-200 bg-green-50',
-    textClass: 'text-green-800'
-  }, {
-    key: 'pending',
-    label: 'Belum Mengumpulkan',
-    cardClass: 'border-red-200 bg-red-50',
-    textClass: 'text-red-800'
-  }, {
-    key: 'correction',
-    label: 'Perlu Perbaikan',
-    cardClass: 'border-yellow-200 bg-yellow-50',
-    textClass: 'text-yellow-900'
-  }];
-  const loading = ref(true);
+  const loading = ref(false);
   const errorMessage = ref('');
   const query = ref('');
-  const statusFilter = ref('');
+  const region = ref('');
+  const hasQuery = ref(false);
+  const submittedSearch = ref(null);
   const page = ref(1);
   const pageSize = 12;
+  const categoryLabel = computed(() => props.workflow.startsWith('berjalan') ? 'Bulan Berjalan' : 'Ajuan');
   const combinedTeacherGroups = computed(() => {
     const teachers = new Map();
     combinedRows.value.forEach(row => {
@@ -70,15 +58,15 @@
     combinedTeacherGroups.value
       .slice((page.value - 1) * pageSize, page.value * pageSize)
       .flat() :
-    singlePageData.value);
+    singlePageData.value.slice((page.value - 1) * pageSize, page.value * pageSize));
   const pageTeacherGroups = computed(() => props.combined ?
     combinedTeacherGroups.value.slice((page.value - 1) * pageSize, page.value * pageSize) :
     pageData.value.map(row => [row]));
   const dataWorkflows = computed(() => props.combined ? [{
-    workflow: `${props.workflow.startsWith('berjalan') ? 'berjalan' : 'ajuan'}JanJun`,
+    workflow: props.workflow.replace(/(?:JanJun|JulDes)$/, 'JanJun'),
     period: 'Januari-Juni'
   }, {
-    workflow: `${props.workflow.startsWith('berjalan') ? 'berjalan' : 'ajuan'}JulDes`,
+    workflow: props.workflow.replace(/(?:JanJun|JulDes)$/, 'JulDes'),
     period: 'Juli-Desember'
   }] : [{
     workflow: props.workflow,
@@ -87,13 +75,18 @@
   function normalizeName(value) {
     return String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   }
+  function normalizeRegion(value) {
+    return String(value || '').trim().toLowerCase()
+      .replace(/^kabupaten\b/, 'kab')
+      .replace(/[^a-z0-9]/g, '');
+  }
   function mergedFieldValue(rows, field) {
     const values = rows.map(row => String(row[field] || '').trim() || '—');
     if (new Set(values).size === 1) return values[0];
     return rows.map((row, index) => `${row.periode}: ${values[index]}`).join(' / ');
   }
   function uploadUrlFor(row) {
-    return teacherUploadLinks[row.workflow] || '';
+    return (props.audience === 'spkk' ? spkkUploadLinks : teacherUploadLinks)[row.workflow] || '';
   }
   function statusClass(value) {
     const status = String(value || '').toLowerCase();
@@ -111,58 +104,52 @@
     return 'badge bg-light text-secondary border';
   }
   let loadSequence = 0;
-  let searchTimer;
-  async function loadData() {
+  function clearSearchResults() {
+    singlePageData.value = [];
+    combinedRows.value = [];
+    filteredCount.value = 0;
+    errorMessage.value = '';
+    loading.value = false;
+  }
+  async function loadData(search) {
     const sequence = ++loadSequence;
+    const searchQuery = search.query || search.region.replace(/^(KAB\.|KOTA)\s+/i, '');
     document.body.dataset.portalWorkflow = props.workflow;
     loading.value = true;
     errorMessage.value = '';
-    if (props.combined) {
-      summaryByPeriod.value = dataWorkflows.value.map(source => ({
-        ...source,
-        available: false,
-        summary: {}
-      }));
-    }
     try {
       const results = await Promise.all(dataWorkflows.value.map(async source => {
         try {
           const fetchPage = async pageNumber => {
             const result = await portalApi.publicCall('ambilDataSheetPengumpulanIndex2', [], {
               page: pageNumber,
-              pageSize: props.combined ? 50 : pageSize,
-              q: query.value.trim(),
-              status: statusFilter.value,
+              pageSize: 50,
+              q: searchQuery,
               workflow: source.workflow
             });
             if (!result || !Array.isArray(result.dataList) ||
               !Number.isInteger(result.filteredCount) ||
-              !Number.isInteger(result.totalCount) ||
-              !Number.isInteger(result.submittedCount) ||
-              !Number.isInteger(result.pendingCount) ||
-              !Number.isInteger(result.correctionCount)) {
+              !Number.isInteger(result.totalCount)) {
               throw new Error('api_invalid_response');
             }
             return result;
           };
-          const result = await fetchPage(props.combined ? 1 : page.value);
+          const result = await fetchPage(1);
           let dataList = result.dataList;
-          if (props.combined) {
-            const sourcePages = Math.ceil(result.filteredCount / 50);
-            if (sourcePages > 1) {
-              const remainingPages = await Promise.all(
-                Array.from({ length: sourcePages - 1 }, (_, index) => fetchPage(index + 2))
-              );
-              if (remainingPages.some(pageResult =>
-                pageResult.filteredCount !== result.filteredCount ||
-                pageResult.totalCount !== result.totalCount
-              )) {
-                throw new Error('api_invalid_response');
-              }
-              dataList = dataList.concat(...remainingPages.map(pageResult => pageResult.dataList));
+          const sourcePages = Math.ceil(result.filteredCount / 50);
+          if (sourcePages > 1) {
+            const remainingPages = await Promise.all(
+              Array.from({ length: sourcePages - 1 }, (_, index) => fetchPage(index + 2))
+            );
+            if (remainingPages.some(pageResult =>
+              pageResult.filteredCount !== result.filteredCount ||
+              pageResult.totalCount !== result.totalCount
+            )) {
+              throw new Error('api_invalid_response');
             }
-            if (dataList.length !== result.filteredCount) throw new Error('api_invalid_response');
+            dataList = dataList.concat(...remainingPages.map(pageResult => pageResult.dataList));
           }
+          if (dataList.length !== result.filteredCount) throw new Error('api_invalid_response');
           return { ...source, result, dataList };
         } catch (error) {
           return { ...source, error };
@@ -172,24 +159,6 @@
       const loaded = results.filter(source => !source.error);
       if (!loaded.length) throw results[0]?.error || new Error('api_invalid_response');
 
-      totalCount.value = loaded.reduce((total, source) => total + source.result.totalCount, 0);
-      filteredCount.value = loaded.reduce((total, source) => total + source.result.filteredCount, 0);
-      submittedCount.value = loaded.reduce((total, source) => total + source.result.submittedCount, 0);
-      pendingCount.value = loaded.reduce((total, source) => total + source.result.pendingCount, 0);
-      correctionCount.value = loaded.reduce((total, source) => total + source.result.correctionCount, 0);
-      summaryByPeriod.value = dataWorkflows.value.map(source => {
-        const loadedSource = loaded.find(item => item.workflow === source.workflow);
-        return {
-          ...source,
-          available: Boolean(loadedSource),
-          summary: loadedSource ? {
-            submitted: loadedSource.result.submittedCount,
-            pending: loadedSource.result.pendingCount,
-            correction: loadedSource.result.correctionCount
-          } : {}
-        };
-      });
-
       const rows = loaded.flatMap(source => source.dataList.map((row, index) => ({
         ...row,
         workflow: source.workflow,
@@ -197,7 +166,8 @@
         no: row.no || index + 1,
         keterangan: row.keterangan || 'Belum Mengumpulkan',
         perbaikan: row.perbaikan || 'Belum dicek'
-      })));
+      }))).filter(row => !search.region || normalizeRegion(row.kabkota) === normalizeRegion(search.region));
+      filteredCount.value = rows.length;
       if (props.combined) {
         const teachers = new Map();
         rows.forEach(row => {
@@ -228,162 +198,71 @@
       if (sequence === loadSequence) {
         singlePageData.value = [];
         combinedRows.value = [];
-        totalCount.value = 0;
         filteredCount.value = 0;
-        submittedCount.value = 0;
-        pendingCount.value = 0;
-        correctionCount.value = 0;
-        if (props.combined) {
-          summaryByPeriod.value = dataWorkflows.value.map(source => ({
-            ...source,
-            available: false,
-            summary: {}
-          }));
-        }
         errorMessage.value = portalApi.showApiError(error);
       }
     } finally {
       if (sequence === loadSequence) loading.value = false;
     }
   }
-  watch([query, statusFilter], () => {
-    const pageWillReset = page.value !== 1;
+  function submitSearch() {
+    const search = { query: query.value.trim(), region: region.value };
     page.value = 1;
-    clearTimeout(searchTimer);
-    if (pageWillReset && !props.combined) return;
-    searchTimer = setTimeout(loadData, 300);
-  });
-  watch(page, () => {
-    if (!props.combined) void loadData();
-  });
+    clearSearchResults();
+    if (!search.query && !search.region) {
+      loadSequence += 1;
+      hasQuery.value = false;
+      submittedSearch.value = null;
+      return;
+    }
+    hasQuery.value = true;
+    submittedSearch.value = search;
+    void loadData(search);
+  }
   watch(() => props.workflow, () => {
-    clearTimeout(searchTimer);
     page.value = 1;
-    loadData();
+    if (submittedSearch.value) void loadData(submittedSearch.value);
+    else document.body.dataset.portalWorkflow = props.workflow;
   }, {
     immediate: true
   });
+  onUnmounted(() => { loadSequence += 1; });
 </script>
 
 <template>
-  <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm md:p-8">
+  <div>
+    <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm md:p-8">
     <div class="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
       <div>
         <p class="mb-1 text-xs font-bold uppercase tracking-wide text-blue-700">{{ period }}</p>
         <h2 class="mb-1 text-2xl font-bold text-gray-900">{{ title }}</h2>
-        <p class="mb-0 text-sm text-gray-600">Status pengumpulan dan verifikasi berkas.</p>
+        <p class="mb-0 text-sm text-gray-600">Cari status berkas berdasarkan nama, daerah, atau sekolah.</p>
       </div>
       <RouterLink to="/" class="btn btn-outline-primary d-inline-flex align-items-center gap-2 rounded-pill px-4 py-2 fw-semibold align-self-start">
         <span aria-hidden="true">←</span>Kembali
       </RouterLink>
     </div>
-    <div v-if="combined" class="mb-6 flex flex-col gap-4">
-      <section v-for="periodSummary in summaryByPeriod" :key="periodSummary.workflow" class="rounded-xl border border-gray-200 bg-white p-4">
-        <h3 class="mb-3 text-sm font-bold uppercase tracking-wide text-gray-700">{{ periodSummary.period }}</h3>
-        <div class="grid gap-3 sm:grid-cols-3">
-          <div v-for="card in overviewCards" :key="card.key" class="rounded-xl border p-4" :class="card.cardClass">
-            <p class="mb-1 text-xs font-bold uppercase tracking-wide" :class="card.textClass">{{ card.label }}</p>
-            <p class="mb-0 text-3xl font-bold" :class="card.textClass">{{ periodSummary.available ? periodSummary.summary[card.key] : '—' }}</p>
-          </div>
-        </div>
-      </section>
+    <form class="mb-5 rounded-xl border border-blue-100 bg-blue-50 p-4 md:p-5" @submit.prevent="submitSearch">
+      <label for="public-monitor-search" class="mb-2 block text-sm font-bold text-gray-800">Cari nama {{ audience === 'spkk' ? 'tenaga kependidikan' : 'guru' }}</label>
+      <div class="flex flex-col gap-3 sm:flex-row">
+        <input id="public-monitor-search" v-model="query" type="search" maxlength="100" autocomplete="off" class="form-control min-w-0 flex-1" placeholder="Ketik nama untuk mencari...">
+        <select v-model="region" class="form-select sm:w-56" aria-label="Filter Kab/Kota">
+          <option value="">Semua Kab/Kota</option>
+          <option v-for="[value, label] in regions" :key="value" :value="value">{{ label }}</option>
+        </select>
+        <button type="submit" class="btn btn-primary">Cari</button>
+      </div>
+      <p class="mb-0 mt-2 text-xs text-gray-600">Cari nama atau sekolah, dan pilih Kab/Kota jika diperlukan.</p>
+    </form>
+    <div v-if="!hasQuery" class="rounded-xl border border-dashed border-gray-300 p-8 text-center text-sm text-gray-600">
+      Masukkan nama atau sekolah, atau pilih Kab/Kota, lalu tekan Cari.
     </div>
-    <div v-else class="mb-6 grid gap-3 sm:grid-cols-3">
-      <div class="rounded-xl border border-green-200 bg-green-50 p-4">
-        <p class="mb-1 text-xs font-bold uppercase tracking-wide text-green-800">Sudah Mengumpulkan</p>
-        <p class="mb-0 text-3xl font-bold text-green-800">{{ submittedCount }}</p>
-      </div>
-      <div class="rounded-xl border border-red-200 bg-red-50 p-4">
-        <p class="mb-1 text-xs font-bold uppercase tracking-wide text-red-800">Belum Mengumpulkan</p>
-        <p class="mb-0 text-3xl font-bold text-red-800">{{ pendingCount }}</p>
-      </div>
-      <div class="rounded-xl border border-yellow-200 bg-yellow-50 p-4">
-        <p class="mb-1 text-xs font-bold uppercase tracking-wide text-yellow-900">Perlu Perbaikan</p>
-        <p class="mb-0 text-3xl font-bold text-yellow-900">{{ correctionCount }}</p>
-      </div>
-    </div>
-    <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-      <h3 class="mb-0 text-lg font-bold text-gray-900">Tabel Rekapitulasi</h3>
-      <div class="flex flex-col gap-2 sm:flex-row">
-        <input v-model="query" type="search" maxlength="100" class="form-control form-control-sm min-w-64" placeholder="Cari nama, daerah, atau sekolah..." aria-label="Cari data">
-        <select v-model="statusFilter" class="form-select form-select-sm sm:w-52" aria-label="Filter status">
-            <option value="">Semua status</option>
-            <option value="sudah">Sudah mengumpulkan</option>
-            <option value="belum">Belum mengumpulkan</option>
-            <option value="perbaikan">Perlu perbaikan</option>
-            <option value="catatan">Catatan khusus</option>
-          </select>
-      </div>
-    </div>
-    <p class="mb-3 text-xs text-gray-500">Menampilkan {{ pageData.length }} dari {{ filteredCount }} hasil ({{ totalCount }} total data)</p>
-    <div v-if="errorMessage" class="alert mb-3" :class="pageData.length ? 'alert-warning' : 'alert-danger'" role="alert">{{ errorMessage }}</div>
-    <div v-if="loading" class="rounded-xl border border-gray-200 p-8 text-center text-sm text-gray-600">
+    <p v-else-if="!loading && filteredCount" class="mb-3 text-sm font-medium text-gray-600">Ditemukan {{ filteredCount }} hasil pencarian.</p>
+    <div v-if="hasQuery && errorMessage" class="alert mb-3" :class="pageData.length ? 'alert-warning' : 'alert-danger'" role="alert">{{ errorMessage }}</div>
+    <div v-if="hasQuery && loading" class="rounded-xl border border-gray-200 p-8 text-center text-sm text-gray-600">
       <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Memuat data dari server...
     </div>
-    <div v-else-if="combined" class="space-y-3 lg:hidden">
-      <article v-for="teacherRows in pageTeacherGroups" :key="`card-${teacherRows[0].nama}`" class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-        <div class="mb-2 flex items-start justify-between gap-2">
-          <h4 class="mb-0 text-base font-semibold text-gray-900">{{ teacherRows[0].nama }}</h4>
-          <span class="text-xs text-gray-500">#{{ teacherRows[0].no }}</span>
-        </div>
-        <dl class="mb-3 space-y-1 text-sm">
-          <div class="flex gap-2"><dt class="w-24 shrink-0 text-gray-500">Kab/Kota</dt>
-            <dd class="mb-0 text-gray-800">{{ mergedFieldValue(teacherRows, 'kabkota') }}</dd>
-          </div>
-          <div class="flex gap-2"><dt class="w-24 shrink-0 text-gray-500">Satminkal</dt>
-            <dd class="mb-0 text-gray-800">{{ mergedFieldValue(teacherRows, 'satminkal') }}</dd>
-          </div>
-        </dl>
-        <div v-for="row in teacherRows" :key="`period-${row.workflow}-${row.no}`" class="border-t border-gray-100 py-3 last:pb-0">
-          <p class="mb-2 text-sm font-semibold text-gray-700">{{ row.periode }}</p>
-          <div class="flex flex-wrap gap-2">
-            <span :class="collectionClass(row.keterangan)">{{ row.keterangan }}</span>
-            <span :class="[statusClass(row.perbaikan), 'text-start']">{{ row.perbaikan }}</span>
-          </div>
-          <a
-            v-if="uploadUrlFor(row)"
-            :href="uploadUrlFor(row)"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="btn btn-outline-primary btn-sm mt-3"
-          >
-            <i class="fa-solid fa-upload me-1"></i>Unggah Berkas
-          </a>
-        </div>
-      </article>
-      <p v-if="pageData.length === 0" class="rounded-xl border border-gray-200 py-5 text-center text-sm text-gray-500">Tidak ada data yang sesuai dengan pencarian.</p>
-    </div>
-    <div v-else class="space-y-3 lg:hidden">
-      <article v-for="row in pageData" :key="`card-${row.workflow}-${row.no}-${row.nama}`" class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-        <div class="mb-2 flex items-start justify-between gap-2">
-          <h4 class="mb-0 text-base font-semibold text-gray-900">{{ row.nama }}</h4>
-          <span class="text-xs text-gray-500">#{{ row.no }}</span>
-        </div>
-        <dl class="mb-3 space-y-1 text-sm">
-          <div class="flex gap-2"><dt class="w-20 shrink-0 text-gray-500">Kab/Kota</dt>
-            <dd class="mb-0 text-gray-800">{{ row.kabkota }}</dd>
-          </div>
-          <div class="flex gap-2"><dt class="w-20 shrink-0 text-gray-500">Satminkal</dt>
-            <dd class="mb-0 text-gray-800">{{ row.satminkal }}</dd>
-          </div>
-        </dl>
-        <div class="flex flex-wrap gap-2">
-          <span :class="collectionClass(row.keterangan)">{{ row.keterangan }}</span>
-          <span :class="[statusClass(row.perbaikan), 'text-start']">{{ row.perbaikan }}</span>
-        </div>
-        <a
-          v-if="uploadUrlFor(row)"
-          :href="uploadUrlFor(row)"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="btn btn-outline-primary btn-sm mt-3"
-        >
-          <i class="fa-solid fa-upload me-1"></i>Unggah Berkas
-        </a>
-      </article>
-      <p v-if="pageData.length === 0" class="rounded-xl border border-gray-200 py-5 text-center text-sm text-gray-500">Tidak ada data yang sesuai dengan pencarian.</p>
-    </div>
-    <div v-if="!loading" class="table-responsive hidden touch-pan-x overflow-x-auto overscroll-x-contain rounded-xl border border-gray-200 lg:block">
+    <div v-if="hasQuery && !loading && (!errorMessage || pageData.length)" class="table-responsive touch-pan-x overflow-x-auto overscroll-x-contain rounded-xl border border-gray-200">
       <table class="table table-hover table-fixed public-monitor-table mb-0 align-middle">
         <colgroup v-if="combined">
           <col style="width: 4%">
@@ -407,7 +286,7 @@
         <thead class="table-light">
           <tr>
             <th>No</th>
-            <th>Nama Guru</th>
+            <th>Nama {{ audience === 'spkk' ? 'Tenaga Kependidikan' : 'Guru' }}</th>
             <th>Kab/Kota</th>
             <th>Satminkal / Sekolah</th>
             <th v-if="combined">Periode</th>
@@ -435,7 +314,7 @@
                     :href="uploadUrlFor(row)"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="btn btn-outline-primary btn-sm text-nowrap"
+                    class="btn btn-outline-primary btn-sm"
                   >
                     <i class="fa-solid fa-upload me-1"></i>Unggah
                   </a>
@@ -458,7 +337,7 @@
                   :href="uploadUrlFor(row)"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="btn btn-outline-primary btn-sm text-nowrap"
+                  class="btn btn-outline-primary btn-sm"
                 >
                   <i class="fa-solid fa-upload me-1"></i>Unggah
                 </a>
@@ -472,12 +351,32 @@
         </tbody>
       </table>
     </div>
-    <div v-if="!loading && pageData.length" class="mt-4 flex flex-wrap items-center justify-between gap-3">
+    <div v-if="hasQuery && !loading && pageData.length" class="mt-4 flex flex-wrap items-center justify-between gap-3">
       <button class="btn btn-outline-secondary btn-sm" :disabled="page === 1" @click="page--">← Sebelumnya</button>
       <span class="text-sm text-gray-600">Halaman {{ page }} dari {{ pageCount }}</span>
       <button class="btn btn-outline-secondary btn-sm" :disabled="page === pageCount" @click="page++">Selanjutnya →</button>
     </div>
-  </section>
+    </section>
+    <section class="mt-6 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm md:p-8" aria-labelledby="upload-heading">
+      <p class="mb-1 text-xs font-bold uppercase tracking-wide text-blue-700">{{ period }}</p>
+      <h3 id="upload-heading" class="mb-1 text-lg font-bold text-gray-900">Unggah Berkas {{ categoryLabel }}</h3>
+      <p class="mb-4 text-sm text-gray-600">Pilih periode yang sesuai untuk mengunggah berkas.</p>
+      <div class="flex flex-wrap justify-center gap-3">
+        <template v-for="source in dataWorkflows" :key="source.workflow">
+          <a
+            v-if="uploadUrlFor(source)"
+            :href="uploadUrlFor(source)"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-outline-primary d-inline-flex align-items-center gap-2 px-4 py-3"
+          >
+            <i class="fa-solid fa-upload" aria-hidden="true"></i>Unggah {{ categoryLabel }} {{ source.period }}
+          </a>
+          <span v-else class="text-sm text-gray-600">Tautan unggah {{ source.period }} belum tersedia.</span>
+        </template>
+      </div>
+    </section>
+  </div>
 </template>
 
 <style scoped>
