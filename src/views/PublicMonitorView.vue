@@ -282,7 +282,7 @@
     <div v-if="hasQuery && loading" class="rounded-xl border border-gray-200 p-8 text-center text-sm text-gray-600">
       <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Memuat data dari server...
     </div>
-    <div v-if="hasQuery && !loading && (!errorMessage || pageData.length)" class="table-responsive touch-pan-x overflow-x-auto overscroll-x-contain rounded-xl border border-gray-200">
+    <div v-if="hasQuery && !loading && (!errorMessage || pageData.length)" class="public-monitor-table-wrap table-responsive touch-pan-x overflow-x-auto overscroll-x-contain rounded-xl border border-gray-200">
       <table class="table table-hover table-fixed public-monitor-table mb-0 align-middle">
         <colgroup v-if="combined" class="public-monitor-columns-combined">
           <col>
@@ -332,7 +332,7 @@
                   <button
                     v-if="uploadUrlFor(row)"
                     type="button"
-                    class="btn btn-outline-primary btn-sm"
+                    class="btn btn-primary btn-sm"
                     @click="openUploadModal(uploadUrlFor(row), row.periode)"
                   >
                     <i class="fa-solid fa-upload me-1"></i>Unggah
@@ -354,7 +354,7 @@
                 <button
                   v-if="uploadUrlFor(row)"
                   type="button"
-                  class="btn btn-outline-primary btn-sm"
+                  class="btn btn-primary btn-sm"
                   @click="openUploadModal(uploadUrlFor(row), row.periode)"
                 >
                   <i class="fa-solid fa-upload me-1"></i>Unggah
@@ -368,6 +368,59 @@
           </tr>
         </tbody>
       </table>
+    </div>
+    <div v-if="hasQuery && !loading && (!errorMessage || pageData.length)" class="public-monitor-cards">
+      <article
+        v-for="teacherRows in pageTeacherGroups"
+        :key="`card-${teacherRows[0].workflow}-${teacherRows[0].nama}`"
+        class="public-monitor-card"
+      >
+        <header class="public-monitor-card-header">
+          <span class="public-monitor-card-number">{{ teacherRows[0].no }}</span>
+          <h3>{{ teacherRows[0].nama }}</h3>
+        </header>
+        <dl class="public-monitor-card-details">
+          <div>
+            <dt>Kab/Kota</dt>
+            <dd>{{ mergedFieldValue(teacherRows, 'kabkota') }}</dd>
+          </div>
+          <div>
+            <dt>Satminkal / Sekolah</dt>
+            <dd>{{ mergedFieldValue(teacherRows, 'satminkal') }}</dd>
+          </div>
+        </dl>
+        <section
+          v-for="row in teacherRows"
+          :key="`card-${row.workflow}-${row.no}-${row.nama}`"
+          class="public-monitor-card-period"
+        >
+          <div class="public-monitor-card-period-info">
+            <h4 v-if="combined">{{ row.periode }}</h4>
+            <dl class="public-monitor-card-details">
+              <div>
+                <dt>Keterangan</dt>
+                <dd><span :class="[collectionClass(row.keterangan), 'text-wrap']">{{ row.keterangan }}</span></dd>
+              </div>
+              <div>
+                <dt>Verval</dt>
+                <dd><span :class="[statusClass(row.perbaikan), 'text-start', 'text-wrap']">{{ row.perbaikan }}</span></dd>
+              </div>
+            </dl>
+          </div>
+          <div class="public-monitor-card-upload">
+            <button
+              v-if="uploadUrlFor(row)"
+              type="button"
+              class="btn btn-primary btn-sm"
+              @click="openUploadModal(uploadUrlFor(row), row.periode)"
+            >
+              <i class="fa-solid fa-upload me-1"></i>Unggah
+            </button>
+            <span v-else class="text-secondary">Tautan unggah belum tersedia.</span>
+          </div>
+        </section>
+      </article>
+      <p v-if="pageData.length === 0" class="public-monitor-empty">Tidak ada data yang sesuai dengan pencarian.</p>
     </div>
     <div v-if="hasQuery && !loading && pageData.length" class="mt-4 flex flex-wrap items-center justify-between gap-3">
       <button class="btn btn-outline-secondary btn-sm" :disabled="page === 1" @click="page--">← Sebelumnya</button>

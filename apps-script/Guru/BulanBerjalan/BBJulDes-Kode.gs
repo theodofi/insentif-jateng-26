@@ -1,4 +1,3 @@
-// TODO: Replace these four IDs with the Juli-Desember spreadsheet and Drive IDs.
 const SPREADSHEET_ID = '1lHd448p5bLGlgYXRiHxldla4Dl-DJqlAjAmaReUcTJI';
 const TEMPLATE_ID = '1EPZ2mRsXNaIs_MLHOFJMdlmebKXYPZVpE2BfSitt9LU';
 const FOLDER_ID = '1akQ0lSxCMeIIjaDMmouiQkj6ZvIwRVs8';

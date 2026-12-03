@@ -911,7 +911,7 @@
                     </select>
                 </div>
                 <div v-if="loading" class="py-8 text-center text-sm text-gray-600"><span class="spinner-border spinner-border-sm me-2" role="status"></span>Memuat data admin...</div>
-                <div v-else-if="combined" class="space-y-3 md:hidden">
+                <div v-else-if="combined" class="admin-queue-cards space-y-3">
                     <article v-for="teacherRows in pageTeacherGroups" :key="`card-${teacherRows[0].nama}`" class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
                         <div class="mb-2 flex items-start justify-between gap-2">
                             <h4 class="mb-0 text-base font-semibold text-gray-900">{{ teacherRows[0].nama }}</h4>
@@ -932,17 +932,23 @@
                             </div>
                         </dl>
                         <div v-for="row in teacherRows" :key="`period-${row.workflow}-${row.barisAsli}`" class="border-t border-gray-100 py-3 last:pb-0">
-                            <p class="mb-2 text-sm font-semibold text-gray-700">{{ row.periode }}</p>
-                            <div class="mb-3 flex flex-wrap gap-2">
-                                <span :class="statusBadge(row.keterangan)">{{ row.keterangan || 'Belum Mengumpulkan' }}</span>
-                                <span :class="[reviewBadge(row), 'text-start']">{{ reviewStatusLabel(row) }}</span>
+                            <div class="admin-card-action-row">
+                                <div class="admin-card-action-info">
+                                    <p class="mb-2 text-sm font-semibold text-gray-700">{{ row.periode }}</p>
+                                    <div class="mb-3 flex flex-wrap gap-2">
+                                        <span :class="statusBadge(row.keterangan)">{{ row.keterangan || 'Belum Mengumpulkan' }}</span>
+                                        <span :class="[reviewBadge(row), 'text-start']">{{ reviewStatusLabel(row) }}</span>
+                                    </div>
+                                </div>
+                                <div class="admin-card-action">
+                                    <button class="btn btn-sm btn-primary admin-verification-button" :disabled="!Number(row.barisAsli)" @click="editRow(row)">Verval</button>
+                                </div>
                             </div>
-                            <button class="btn btn-sm btn-outline-primary w-100" :disabled="!Number(row.barisAsli)" @click="editRow(row)">Verval</button>
                         </div>
                     </article>
                     <p v-if="!pageData.length" class="rounded-xl border border-gray-200 py-5 text-center text-sm text-gray-500">Tidak ada data yang sesuai filter.</p>
                 </div>
-                <div v-else class="space-y-3 md:hidden">
+                <div v-else class="admin-queue-cards space-y-3">
                     <article v-for="row in pageData" :key="`card-${row.workflow}-${row.barisAsli}-${row.no}-${row.nama}`" class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
                         <div class="mb-2 flex items-start justify-between gap-2">
                             <h4 class="mb-0 text-base font-semibold text-gray-900">{{ row.nama }}</h4>
@@ -962,26 +968,32 @@
                                 <dd class="mb-0 text-gray-800">{{ row.statusPembayaran || '—' }}</dd>
                             </div>
                         </dl>
-                        <div class="mb-3 flex flex-wrap gap-2">
-                            <span :class="statusBadge(row.keterangan)">{{ row.keterangan || 'Belum Mengumpulkan' }}</span>
-                            <span :class="[reviewBadge(row), 'text-start']">{{ reviewStatusLabel(row) }}</span>
+                        <div class="admin-card-action-row">
+                            <div class="admin-card-action-info">
+                                <div class="mb-3 flex flex-wrap gap-2">
+                                    <span :class="statusBadge(row.keterangan)">{{ row.keterangan || 'Belum Mengumpulkan' }}</span>
+                                    <span :class="[reviewBadge(row), 'text-start']">{{ reviewStatusLabel(row) }}</span>
+                                </div>
+                            </div>
+                            <div class="admin-card-action">
+                                <button class="btn btn-sm btn-primary admin-verification-button" :disabled="!Number(row.barisAsli)" @click="editRow(row)">Verval</button>
+                            </div>
                         </div>
-                        <button class="btn btn-sm btn-outline-primary w-100" :disabled="!Number(row.barisAsli)" @click="editRow(row)">Verval</button>
                     </article>
                     <p v-if="!pageData.length" class="rounded-xl border border-gray-200 py-5 text-center text-sm text-gray-500">Tidak ada data yang sesuai filter.</p>
                 </div>
-                <div v-if="!loading" class="table-responsive hidden overflow-hidden rounded-xl border border-gray-200 md:block">
-                    <table class="table table-hover mb-0 align-middle">
+                <div v-if="!loading" class="admin-queue-table table-responsive overflow-x-auto rounded-xl border border-gray-200">
+                    <table class="admin-queue-data-table table table-hover mb-0 align-middle">
                         <thead class="table-light">
                             <tr>
                                 <th><button class="sort-button" @click="sortBy('no')">No <span>{{ sortKey === 'no' ? (sortAscending ? '▲' : '▼') : '↕' }}</span></button></th>
                                 <th><button class="sort-button" @click="sortBy('nama')">Nama {{ isSpkk ? 'Tenaga Kependidikan' : 'Guru' }} <span>{{ sortKey === 'nama' ? (sortAscending ? '▲' : '▼') : '↕' }}</span></button></th>
                                 <th><button class="sort-button" @click="sortBy('kabkota')">Kab/Kota <span>{{ sortKey === 'kabkota' ? (sortAscending ? '▲' : '▼') : '↕' }}</span></button></th>
-                                <th>Satminkal / Sekolah</th>
+                                <th class="admin-col-school">Satminkal / Sekolah</th>
                                 <th>Cetak</th>
                                 <th v-if="!isSpkk">Status Pembayaran</th>
                                 <th v-if="combined">Periode</th>
-                                <th>Keterangan</th>
+                                <th class="admin-col-collection">Keterangan</th>
                                 <th>Verval</th>
                                 <th>Aksi</th>
                             </tr>
@@ -994,14 +1006,14 @@
                                             <td :rowspan="teacherRows.length">{{ teacherRows[0].no }}</td>
                                             <td :rowspan="teacherRows.length" class="min-w-48 fw-semibold">{{ teacherRows[0].nama }}</td>
                                             <td :rowspan="teacherRows.length">{{ mergedFieldValue(teacherRows, 'kabkota') }}</td>
-                                            <td :rowspan="teacherRows.length" class="min-w-48">{{ mergedFieldValue(teacherRows, 'satminkal') }}</td>
+                                            <td :rowspan="teacherRows.length" class="admin-col-school min-w-48">{{ mergedFieldValue(teacherRows, 'satminkal') }}</td>
                                             <td :rowspan="teacherRows.length">{{ mergedFieldValue(teacherRows, 'statusPrint') }}</td>
                                             <td v-if="!isSpkk" :rowspan="teacherRows.length">{{ mergedFieldValue(teacherRows, 'statusPembayaran') }}</td>
                                         </template>
                                         <td>{{ row.periode }}</td>
-                                        <td><span :class="statusBadge(row.keterangan)">{{ row.keterangan || 'Belum Mengumpulkan' }}</span></td>
+                                        <td class="admin-col-collection"><span :class="[statusBadge(row.keterangan), 'text-wrap']">{{ row.keterangan || 'Belum Mengumpulkan' }}</span></td>
                                         <td><span :class="[reviewBadge(row), 'text-start']">{{ reviewStatusLabel(row) }}</span></td>
-                                        <td><button class="btn btn-sm btn-outline-primary text-nowrap" :disabled="!Number(row.barisAsli)" @click="editRow(row)">Verval</button></td>
+                                        <td><button class="btn btn-sm btn-primary text-nowrap" :disabled="!Number(row.barisAsli)" @click="editRow(row)">Verval</button></td>
                                     </tr>
                                 </template>
                             </template>
@@ -1010,12 +1022,12 @@
                                     <td>{{ row.no }}</td>
                                     <td class="min-w-48 fw-semibold">{{ row.nama }}</td>
                                     <td>{{ row.kabkota }}</td>
-                                    <td class="min-w-48">{{ row.satminkal }}</td>
+                                    <td class="admin-col-school min-w-48">{{ row.satminkal }}</td>
                                     <td>{{ row.statusPrint || '—' }}</td>
                                     <td v-if="!isSpkk">{{ row.statusPembayaran || '—' }}</td>
-                                    <td><span :class="statusBadge(row.keterangan)">{{ row.keterangan || 'Belum Mengumpulkan' }}</span></td>
+                                    <td class="admin-col-collection"><span :class="[statusBadge(row.keterangan), 'text-wrap']">{{ row.keterangan || 'Belum Mengumpulkan' }}</span></td>
                                     <td><span :class="[reviewBadge(row), 'text-start']">{{ reviewStatusLabel(row) }}</span></td>
-                                    <td><button class="btn btn-sm btn-outline-primary text-nowrap" :disabled="!Number(row.barisAsli)" @click="editRow(row)">Verval</button></td>
+                                    <td><button class="btn btn-sm btn-primary text-nowrap" :disabled="!Number(row.barisAsli)" @click="editRow(row)">Verval</button></td>
                                 </tr>
                             </template>
                             <tr v-if="!pageData.length">

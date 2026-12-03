@@ -320,6 +320,67 @@
         margin-left: .25rem;
         opacity: .65;
     }
+    .admin-view .admin-queue-cards {
+        display: none;
+    }
+    .admin-view .admin-queue-table {
+        display: block;
+    }
+    @media (max-width: 1199px) {
+        .admin-view .admin-queue-cards {
+            display: block;
+        }
+        .admin-view .admin-queue-table {
+            display: none;
+        }
+    }
+    @media (min-width: 712px) and (max-width: 1199px) {
+        .admin-view .admin-card-action-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 12px;
+            align-items: stretch;
+        }
+        .admin-view .admin-card-action-info {
+            min-width: 0;
+        }
+        .admin-view .admin-card-action {
+            display: flex;
+            align-items: stretch;
+        }
+        .admin-view .admin-verification-button {
+            min-width: 132px;
+            height: 100%;
+        }
+    }
+    @media (max-width: 711px) {
+        .admin-view .admin-verification-button {
+            padding: .2rem .45rem;
+            font-size: .8rem;
+        }
+    }
+    @media (min-width: 1200px) and (max-width: 1400px) {
+        .admin-view .admin-queue-data-table {
+            width: 100%;
+            table-layout: fixed;
+        }
+        .admin-view .admin-queue-data-table .admin-col-school {
+            width: 13%;
+        }
+        .admin-view .admin-queue-data-table .admin-col-collection {
+            width: 12%;
+        }
+        .admin-view .admin-queue-data-table th,
+        .admin-view .admin-queue-data-table td {
+            overflow-wrap: anywhere;
+        }
+        .admin-view .admin-queue-data-table td.min-w-48 {
+            min-width: 0;
+        }
+        .admin-view .admin-queue-data-table .badge {
+            white-space: normal;
+        }
+    }
 
 /* PublicMonitorView.vue */
 .public-monitor-view .public-monitor-columns-combined col:nth-child(1) { width: 4%; }
@@ -346,6 +407,153 @@
   .public-monitor-view .public-monitor-table td {
     overflow-wrap: anywhere;
   }
+
+.public-monitor-view .public-monitor-table .btn {
+    padding: .2rem .35rem;
+    font-size: .75rem;
+    white-space: nowrap;
+  }
+
+.public-monitor-view .public-monitor-cards {
+    display: none;
+  }
+
+@media (max-width: 1199px) {
+    .public-monitor-view .public-monitor-table-wrap {
+        display: none;
+    }
+
+    .public-monitor-view .public-monitor-cards {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .public-monitor-view .public-monitor-card {
+        min-width: 0;
+        padding: 14px;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.03);
+    }
+
+    .public-monitor-view .public-monitor-card-header {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+
+    .public-monitor-view .public-monitor-card-number {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        min-width: 28px;
+        height: 28px;
+        border-radius: 9999px;
+        background: #eff6ff;
+        color: #1d4ed8;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .public-monitor-view .public-monitor-card-header h3 {
+        margin: 3px 0 0;
+        color: #111827;
+        font-size: 15px;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+
+    .public-monitor-view .public-monitor-card-details {
+        display: grid;
+        gap: 10px;
+        margin: 0;
+    }
+
+    .public-monitor-view .public-monitor-card-details > div {
+        display: grid;
+        grid-template-columns: minmax(96px, 0.7fr) minmax(0, 1.3fr);
+        gap: 8px;
+        align-items: start;
+    }
+
+    .public-monitor-view .public-monitor-card-details dt {
+        color: #64748b;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .public-monitor-view .public-monitor-card-details dd {
+        min-width: 0;
+        margin: 0;
+        color: #1f2937;
+        font-size: 13px;
+        overflow-wrap: anywhere;
+    }
+
+    .public-monitor-view .public-monitor-card-period {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid #e2e8f0;
+    }
+
+    .public-monitor-view .public-monitor-card-period h4 {
+        margin: 0 0 10px;
+        color: #1d4ed8;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .public-monitor-view .public-monitor-card-upload {
+        margin-top: 12px;
+    }
+
+    .public-monitor-view .public-monitor-empty {
+        margin: 0;
+        padding: 24px 12px;
+        color: #6b7280;
+        font-size: 14px;
+        text-align: center;
+    }
+}
+
+@media (min-width: 712px) and (max-width: 1199px) {
+    .public-monitor-view .public-monitor-card-period {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 12px;
+        align-items: stretch;
+    }
+
+    .public-monitor-view .public-monitor-card-period-info {
+        min-width: 0;
+    }
+
+    .public-monitor-view .public-monitor-card-upload {
+        display: flex;
+        align-items: stretch;
+        margin-top: 0;
+    }
+
+    .public-monitor-view .public-monitor-card-upload .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 132px;
+        height: 100%;
+        white-space: normal;
+    }
+}
+
+@media (max-width: 711px) {
+    .public-monitor-view .public-monitor-card-upload .btn {
+        padding: .2rem .45rem;
+        font-size: .8rem;
+    }
+}
 
 /* CombinedDashboardView.vue */
 .combined-dashboard .category-switch {
