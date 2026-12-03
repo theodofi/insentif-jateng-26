@@ -33,7 +33,7 @@
 </script>
 
 <template>
-  <div>
+  <div class="combined-dashboard">
     <nav class="mb-6 flex justify-center" aria-label="Pilih jenis berkas">
       <div class="category-switch">
         <span
@@ -70,60 +70,3 @@
     />
   </div>
 </template>
-
-<style scoped>
-  .category-switch {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: min(100%, 28rem);
-    padding: 4px;
-    border-radius: 9999px;
-    background: #f1f5f9;
-  }
-
-  .category-switch-indicator {
-    position: absolute;
-    top: 4px;
-    bottom: 4px;
-    left: 4px;
-    width: calc(50% - 4px);
-    border-radius: 9999px;
-    background: #1d4ed8;
-    box-shadow: 0 1px 3px rgb(15 23 42 / 18%);
-    transition: transform 180ms ease;
-  }
-
-  .category-switch-indicator--berjalan {
-    transform: translateX(100%);
-  }
-
-  .category-switch-link {
-    position: relative;
-    z-index: 1;
-    border-radius: 9999px;
-    padding: 0.625rem 1rem;
-    color: #475569;
-    font-size: 0.875rem;
-    font-weight: 600;
-    text-align: center;
-    text-decoration: none;
-    transition: color 180ms ease;
-  }
-
-  .category-switch-link--active {
-    color: #fff;
-  }
-
-  .category-switch-link:focus-visible {
-    outline: 2px solid #1d4ed8;
-    outline-offset: 3px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .category-switch-indicator,
-    .category-switch-link {
-      transition: none;
-    }
-  }
-</style>

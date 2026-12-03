@@ -12,7 +12,7 @@ The active frontend is the Vue single-page app: `index.html` boots `src/main.js`
 
 ## Apps Script deployments
 
-Use the source files `apps-script/Ajuan/AjuanJanJun-Kode.gs` and `apps-script/BulanBerjalan/BBJanJun-Kode.gs` for the existing Google Apps Script projects. Use `apps-script/Ajuan/AjuanJulDes-Kode.gs` for a separate Juli-Desember Ajuan project. Their local filenames do not need to match the Apps Script editor filename.
+Use the source files in `apps-script/Guru/Ajuan/` and `apps-script/Guru/BulanBerjalan/` for the Guru Apps Script projects. The `apps-script/Tendik/` folder contains four separate SPKK sources; do not point them at Guru spreadsheets or deployments. Local filenames do not need to match the Apps Script editor filename.
 
 For **each** corresponding Apps Script project:
 
@@ -29,7 +29,7 @@ Public monitors now request one 12-row page at a time; searching and status filt
 
 The Juli-Desember public monitor and admin panel use the separate workflow `ajuanJulDes`; they must not be pointed at the Januari-Juni Ajuan spreadsheet.
 
-1. Create a separate Apps Script project for the Juli-Desember Ajuan spreadsheet and copy in `apps-script/Ajuan/AjuanJulDes-Kode.gs`.
+1. Create a separate Apps Script project for the Juli-Desember Ajuan spreadsheet and copy in `apps-script/Guru/Ajuan/AjuanJulDes-Kode.gs`.
 2. In the source, replace the four `REPLACE_WITH_JULI_DESEMBER_...` values with the period's spreadsheet ID, PDF template ID, PDF output folder ID, and upload folder ID. Confirm `SHEET_1` and `SHEET_2` match the tab names in that spreadsheet. Keep the shared OAuth client ID and review the `EMAIL_ADMIN` allowlist.
 3. Follow the manifest-scope authorization and web-app deployment steps above for this project.
 4. Paste its deployed `/exec` URL into `APPS_SCRIPT_ENDPOINTS.ajuanJulDes` in `netlify/functions/portal-api.js`, replacing `REPLACE_WITH_JULI_DESEMBER_APPS_SCRIPT_WEB_APP_URL`, then deploy the Netlify site.
@@ -38,7 +38,7 @@ The Juli-Desember public monitor and admin panel use the separate workflow `ajua
 
 The Juli-Desember public monitor and admin panel use the separate workflow `berjalanJulDes`; they must not be pointed at the Januari-Juni Bulan Berjalan spreadsheet.
 
-1. Create a separate Apps Script project for the Juli-Desember Bulan Berjalan spreadsheet and copy in `apps-script/BulanBerjalan/BBJulDes-Kode.gs`.
+1. Create a separate Apps Script project for the Juli-Desember Bulan Berjalan spreadsheet and copy in `apps-script/Guru/BulanBerjalan/BBJulDes-Kode.gs`.
 2. In the source, replace the four `REPLACE_WITH_JULI_DESEMBER_...` values with the period's spreadsheet ID, PDF template ID, PDF output folder ID, and upload folder ID. Confirm `SHEET_1` and `SHEET_2` match the tab names in that spreadsheet. Keep the shared OAuth client ID and review the `EMAIL_ADMIN` allowlist.
 3. Follow the manifest-scope authorization and web-app deployment steps above for this project.
 4. Paste its deployed `/exec` URL into `APPS_SCRIPT_ENDPOINTS.berjalanJulDes` in `netlify/functions/portal-api.js`, replacing `REPLACE_WITH_JULI_DESEMBER_BULAN_BERJALAN_APPS_SCRIPT_WEB_APP_URL`, then deploy the Netlify site.
@@ -62,9 +62,9 @@ After configuring both Juli-Desember endpoints and deploying, check all public m
 
 The SPKK public dashboards are `/pantau/spkk/ajuan.html` and `/pantau/spkk/berjalan.html`; the admin dashboards are `/admin/spkk/ajuan.html` and `/admin/spkk/berjalan.html`. They use four independent workflows: `ajuanSpkkJanJun`, `ajuanSpkkJulDes`, `berjalanSpkkJanJun`, and `berjalanSpkkJulDes`. Their endpoint placeholders in `APPS_SCRIPT_ENDPOINTS` deliberately return `api_not_configured` until separate SPKK backends are deployed. Never point them to a teacher deployment: admin actions can modify its spreadsheet and Drive files.
 
-For each workflow, create a separate spreadsheet and Apps Script project. Use the corresponding teacher Apps Script source for its category and semester as the starting point, replacing the spreadsheet, PDF template, output folder, and upload folder IDs with the SPKK resources, and verify the sheet names, form response columns, admin allowlist, and OAuth setup. The source must retain the monitor, authenticated admin, verification, and PDF API contracts used by the dashboard. Deploy each project as described above and set its `/exec` URL in the matching SPKK endpoint entry. The teacher checklists are currently reused as a starting point and must be adapted together with the Apps Script and SPKK forms when the actual requirements are finalized.
+For each workflow, use its matching source in `apps-script/Tendik/Ajuan/` or `apps-script/Tendik/BulanBerjalan/` and create a separate spreadsheet and Apps Script project. Replace the spreadsheet, PDF template, output folder, and upload folder ID placeholders with that workflow's resources. Keep the response tab named `Form Responses 1`; the source adds its review and print-status columns when needed. Create a `Status Pengumpulan` roster tab using the Guru layout (`Nama`, `Kab/Kota`, `Satminkal`, `Status`) so the monitor can also show Tendik who have not submitted. Confirm the form response headers and semester-specific month checklist match the source, review the admin allowlist, and use the shared OAuth setup. Deploy each project as described above and set its `/exec` URL in the matching SPKK endpoint entry. The Ajuan sources use the Tendik document checklist, while the Bulan Berjalan sources use the semester's six month names.
 
-The existing SPKK Januari-Juni form links are in `spkkUploadLinks` in `src/config/teacherUploadLinks.js`. Add the two Juli-Desember form links there when available. Until then the upload section explicitly marks those links as unavailable. SPKK payment statuses are not shown because the existing payment-status source is for teachers; configure a separate verified source before adding them.
+The four SPKK form links are configured in `spkkUploadLinks` in `src/config/teacherUploadLinks.js`. These are form links only; the four Apps Script endpoints remain unconfigured until each Tendik project is deployed and its `/exec` URL is added to `APPS_SCRIPT_ENDPOINTS`. SPKK payment statuses are not shown because the existing payment-status source is for teachers; configure a separate verified source before adding them.
 
 ### Home-page teacher search
 

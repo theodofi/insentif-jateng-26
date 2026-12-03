@@ -1,7 +1,7 @@
-const SPREADSHEET_ID = '1sA9jUZVSDbnaT9XKnsRwn6ST-mBOOW9jAju0B9UXDFA'; 
-const TEMPLATE_ID = '1OAt-KFZSJEba8KlPH0KmtHEAiccQPIEVWMBQLJDWybk';
-const FOLDER_ID = '1i0cWXWApEauDcrOfV_r5s-XwTM6QQCPT';
-const FOLDER_LAMPIRAN_ID = '177wVXU9rysjosEndel-eubR8rNPh7IIOAmHvTvD4c1dc5nBa3sJAK9vSfob4BLuRky5EpT3F'; 
+const SPREADSHEET_ID = '1Y3qzGvjc8JMpraJcVaFQQfHXn4E6_KhbjGFNLf7lPLM';
+const TEMPLATE_ID = '1RU1avLzw9CPwiyxq8jzocvPfJah9-H-2ARNCjJSVkjk';
+const FOLDER_ID = '1n9ZGgG0d7gBtqzZvQqgeIMYDH3pSGTUj';
+const FOLDER_LAMPIRAN_ID = '18khoR05_7XfLDws9dUrYA03VKpQCdIiO796domcpHJg56htulPneiYXdtAcsaCo2zzDW093W';
 
 const STATUS_PRINT = 'Sudah Print';
 const PUBLIC_MONITOR_CACHE_KEY = 'public_monitor_snapshot_v1';
@@ -9,28 +9,13 @@ const PUBLIC_MONITOR_CACHE_TTL_SECONDS = 30;
 const SHEET_1 = 'Form Responses 1';
 const SHEET_2 = 'Status Pengumpulan';
 
-
+const BULAN_SMT1 = [
+  "Januari", "Februari", "Maret", "April", "Mei", "Juni"
+];
 
 const EMAIL_ADMIN = [
   "theo.hasiholan@gmail.com", 
-  "pendidikankristenjateng@gmail.com",
-  "asasetiabekti@gmail.com"
-];
-
-const daftarBerkas = [
-  { id: "cover", labelPendek: "Cover", labelPanjang: "Cover" },
-  { id: "biodata", labelPendek: "Biodata", labelPanjang: "Identitas Diri (Biodata)" },
-  { id: "permohonan", labelPendek: "Surat Permohonan", labelPanjang: "Surat Permohonan Kepada Kepala Kantor Wilayah Kementerian Agama Provinsi Jawa Tengah u.p. Pembimas Kristen (Tertanggal di awal tahun, hari kerja)" },
-  { id: "sk_pengangkatan", labelPendek: "Fotokopi Sah SK Pengangkatan", labelPanjang: "Fotokopi Sah SK Pengangkatan Sebagai Guru Bukan ASN Pendidikan Agama Kristen" },
-  { id: "npsn", labelPendek: "NPSN", labelPanjang: "Fotokopi Sah Sertifikat NPSN / Surat Keterangan NPSN dari Kepala Satuan Pendidikan" },
-  { id: "skpbm", labelPendek: "SKPBM", labelPanjang: "Fotokopi Sah SKPBM (Surat Keputusan Pembagian Tugas Belajar Mengajar)" },
-  { id: "jadwal", labelPendek: "Jadwal Pembelajaran", labelPanjang: "Fotokopi Sah Jadwal Pembelajaran" },
-  { id: "ijazah", labelPendek: "Ijazah Pendidikan", labelPanjang: "Fotokopi Sah Ijazah Pendidikan Terakhir (Minimal S1 linear dengan Pendidikan Agama Kristen dan Teologi)" },
-  { id: "pernyataan", labelPendek: "Surat Pernyataan", labelPanjang: "Surat Pernyataan belum memiliki Sertifikat Pendidik dan Guru Bukan ASN" },
-  { id: "ktp", labelPendek: "KTP", labelPanjang: "Fotokopi Kartu Tanda Penduduk (KTP)" },
-  { id: "kk", labelPendek: "KK", labelPanjang: "Fotokopi Kartu Keluarga (KK)" },
-  { id: "npwp", labelPendek: "NPWP", labelPanjang: "Fotokopi NPWP" },
-  { id: "rekening", labelPendek: "Fotokopi Buku Rekening", labelPanjang: "Fotokopi Buku Rekening" }
+  "pendidikankristenjateng@gmail.com"
 ];
 
 // ==========================================
@@ -41,6 +26,8 @@ function onOpen() {
     .addItem('🖨️ Cetak PDF', 'klikDariSpreadsheet')
     .addItem('🧹 Bersihkan Duplikat & File Baru', 'jalankanPembersihanManual')
     .addItem('🗑️ Bersihkan File Sisa (Baris Sudah Dihapus)', 'jalankanPembersihanOrphaned')
+    .addSeparator() // Garis pemisah opsional agar menu lebih rapi
+    .addItem('🔓 Buka Akses Folder Lampiran (Fix Iframe 403)', 'jalankanBukaAksesFolder')
     .addToUi();
 }
 
@@ -50,14 +37,19 @@ function jalankanPembersihanOrphaned() { alertUi(cleanupOrphanedFiles()); }
 function klikDariSpreadsheet() { alertUi(prosesCetakPDF()); }
 
 // ==========================================
-// HELPER & UTILITIES
+// HELPER & UTILITIES (FUNGSI PEMBANTU)
 // ==========================================
 function getSheet(name) { return SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(name); }
 
-function getColIdx(headers, name) { return headers.findIndex(h => h.toString().toLowerCase().includes(name.toLowerCase())); }
+function getColIdx(headers, name) { 
+  let exact = headers.findIndex(h => h.toString().trim().toLowerCase() === name.toLowerCase());
+  if (exact > -1) return exact;
+  return headers.findIndex(h => h.toString().toLowerCase().includes(name.toLowerCase())); 
+}
+
 function getVal(row, idx) { return idx > -1 ? (row[idx] || '').toString().trim() : ''; }
 
-function buatPDFDariTemplate(nama, satminkal, kabkota, berkas, tanggal, catatan, subfolder) {
+function buatPDFDariTemplate(nama, satminkal, kabkota, skab, dhadir, lapkin, catatan, subfolder) {
   const template = DriveApp.getFileById(TEMPLATE_ID);
   const newFile = template.makeCopy(`Temp Doc - ${nama}`, subfolder);
   const doc = DocumentApp.openById(newFile.getId());
@@ -66,18 +58,23 @@ function buatPDFDariTemplate(nama, satminkal, kabkota, berkas, tanggal, catatan,
   body.replaceText('{{NAMA}}', nama);
   body.replaceText('{{SATMINKAL}}', satminkal);
   body.replaceText('{{KAB_KOTA}}', kabkota);
-  body.replaceText('{{TANGGAL}}', tanggal);
   body.replaceText('{{CAT}}', catatan);
+  body.replaceText('{{TANGGAL}}', Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "dd/MM/yyyy"));
 
-  daftarBerkas.forEach((b, j) => {
+  BULAN_SMT1.forEach((b, j) => {
     const no = j + 1;
-    const cek = berkas.includes(b);
-    body.replaceText(`{{A_${no}}}`, cek ? '✔' : '');
-    body.replaceText(`{{T_${no}}}`, cek ? '' : '✔');
+    const cek = (berkas) => (berkas||'').includes(b);
+    body.replaceText(`{{S${no}_A}}`, cek(skab) ? '✔' : '');
+    body.replaceText(`{{S${no}_T}}`, cek(skab) ? '' : '✔');
+    body.replaceText(`{{P${no}_A}}`, cek(dhadir) ? '✔' : '');
+    body.replaceText(`{{P${no}_T}}`, cek(dhadir) ? '' : '✔');
+    body.replaceText(`{{L${no}_A}}`, cek(lapkin) ? '✔' : '');
+    body.replaceText(`{{L${no}_T}}`, cek(lapkin) ? '' : '✔');
+    
   });
 
   doc.saveAndClose();
-  const pdf = subfolder.createFile(newFile.getAs(MimeType.PDF)).setName(`Daftar_Periksa_${nama}_${kabkota}.pdf`);
+  const pdf = subfolder.createFile(newFile.getAs(MimeType.PDF)).setName(`Daftar-Periksa-BB-Tendik_${nama}_${kabkota}.pdf`);
   newFile.setTrashed(true);
   return pdf;
 }
@@ -85,6 +82,17 @@ function buatPDFDariTemplate(nama, satminkal, kabkota, berkas, tanggal, catatan,
 function createSubfolder(prefixFolderId) {
   const time = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "dd-MM-yyyy_HH.mm");
   return DriveApp.getFolderById(prefixFolderId).createFolder(`Proses Berkas Baru - ${time}`);
+}
+
+function ensureAdminColumns_(sheet) {
+  const lastColumn = Math.max(sheet.getLastColumn(), 1);
+  const headers = sheet.getRange(1, 1, 1, lastColumn).getValues()[0];
+  ["Catatan","Status Print"].forEach(name => {
+    if (!headers.some(header => String(header).trim().toLowerCase() === name.toLowerCase())) {
+      headers.push(name);
+      sheet.getRange(1, headers.length).setValue(name);
+    }
+  });
 }
 
 function cekJumlahBaris() { return getSheet(SHEET_1).getLastRow(); }
@@ -95,32 +103,41 @@ function cekJumlahBaris() { return getSheet(SHEET_1).getLastRow(); }
 function prosesCetakPDF() {
   const sheet = getSheet(SHEET_1);
   if (!sheet) return 'Error: Sheet Form Responses 1 tidak ditemukan.';
+  ensureAdminColumns_(sheet);
   
   const data = sheet.getDataRange().getValues();
-  const headers = data[0];
+  const h = data[0];
   const idx = { 
-    n: getColIdx(headers, 'Nama'), 
-    s: getColIdx(headers, 'Satminkal / Sekolah Induk'), 
-    k: getColIdx(headers, 'Kab/Kota Satminkal/Sekolah'), 
-    b: getColIdx(headers, 'Berkas yang sudah dilengkapi'), 
-    stPrint: getColIdx(headers, 'Status Print'), 
-    cat: getColIdx(headers, 'Catatan'), 
-    ts: getColIdx(headers, 'Timestamp')
+    n: getColIdx(h, 'Nama'),
+    s: getColIdx(h, 'Satminkal'),
+    k: getColIdx(h, 'Kab/Kota'), 
+    sk: getColIdx(h, 'SKAB'),
+    l: getColIdx(h, 'Laporan Kinerja'),  
+    d: getColIdx(h, 'Daftar Hadir'), 
+    sp: getColIdx(h, 'Status Print'), 
+    sC: getColIdx(h, 'Catatan')
   };
 
   let subfolder = null, count = 0;
   for (let i = 1; i < data.length; i++) {
-    if (getVal(data[i], idx.stPrint).toLowerCase() === STATUS_PRINT.toLowerCase() || getVal(data[i], idx.cat).toLowerCase() !== 'lengkap') continue;
+    if (getVal(data[i], idx.sp).toLowerCase() === STATUS_PRINT.toLowerCase() || getVal(data[i], idx.sC).toLowerCase() !== 'lengkap') continue;
+    // if (getVal(data[i], idx.sp).toLowerCase() === STATUS_PRINT.toLowerCase()) continue;
     
     const nama = getVal(data[i], idx.n);
     if (!nama) continue;
     if (!subfolder) subfolder = createSubfolder(FOLDER_ID);
 
-    let tsRaw = data[i][idx.ts];
-    let tgl = (tsRaw instanceof Date) ? Utilities.formatDate(tsRaw, Session.getScriptTimeZone(), "dd/MM/yyyy") : Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "dd/MM/yyyy");
-
-    buatPDFDariTemplate(nama, getVal(data[i], idx.s), getVal(data[i], idx.k), getVal(data[i], idx.b), tgl, cat, subfolder);
-    sheet.getRange(i + 1, idx.stPrint + 1).setValue(STATUS_PRINT);
+    buatPDFDariTemplate(
+      nama, 
+      getVal(data[i], idx.s), 
+      getVal(data[i], idx.k), 
+      getVal(data[i], idx.sk), 
+      getVal(data[i], idx.d), 
+      getVal(data[i], idx.l), 
+      getVal(data[i], idx.sC), 
+      subfolder
+    );
+    sheet.getRange(i + 1, idx.sp + 1).setValue(STATUS_PRINT);
     count++;
   }
   return count > 0 ? `Proses selesai berhasil membuat ${count} berkas PDF baru` : 'Tidak ada data Lengkap baru untuk diproses';
@@ -129,12 +146,16 @@ function prosesCetakPDF() {
 function inisialisasiCetakBatch() {
   const sheet = getSheet(SHEET_1);
   if (!sheet) return { error: 'Sheet tidak ditemukan' };
+  ensureAdminColumns_(sheet);
   const data = sheet.getDataRange().getValues();
-  const headers = data[0];
   
-  const barisTarget = data.map((row, i) => i > 0 && 
-      getVal(row, getColIdx(headers, 'Status Print')).toLowerCase() !== STATUS_PRINT.toLowerCase() && 
-      getVal(row, getColIdx(headers, 'Catatan')).toLowerCase() === 'lengkap' ? i + 1 : null).filter(Boolean);
+  const barisTarget = data.map((row, i) => {
+    if (i === 0) return null;
+    const statusPrint = getVal(row, getColIdx(data[0], 'Status Print')).toLowerCase();
+    const catatan = getVal(row, getColIdx(data[0], 'Catatan')).toLowerCase();
+    const isSiapCetak = statusPrint !== STATUS_PRINT.toLowerCase() && (catatan === 'lengkap');
+    return isSiapCetak ? i + 1 : null;
+  }).filter(Boolean);
 
   return barisTarget.length === 0 ? { total: 0, barisTarget: [] } : 
     { total: barisTarget.length, barisTarget, subfolderId: createSubfolder(FOLDER_ID).getId() };
@@ -142,16 +163,23 @@ function inisialisasiCetakBatch() {
 
 function prosesSatuBarisPDFWeb(rowNumber, subfolderId) {
   const sheet = getSheet(SHEET_1);
+  ensureAdminColumns_(sheet);
   const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
   const row = sheet.getRange(rowNumber, 1, 1, headers.length).getValues()[0];
   const gV = (name) => getVal(row, getColIdx(headers, name));
 
   if (!gV('Nama')) return { success: false, message: 'Nama kosong' };
   
-  let tsRaw = row[getColIdx(headers, 'Timestamp')];
-  let tgl = (tsRaw instanceof Date) ? Utilities.formatDate(tsRaw, Session.getScriptTimeZone(), "dd/MM/yyyy") : Utilities.formatDate(new Date(), Session.getScriptTimeZone(), "dd/MM/yyyy");
-
-  const pdf = buatPDFDariTemplate(gV('Nama'), gV('Satminkal / Sekolah Induk'), gV('Kab/Kota Satminkal/Sekolah'), gV('Berkas yang sudah dilengkapi'), tgl, gV('Catatan'), DriveApp.getFolderById(subfolderId));
+  const pdf = buatPDFDariTemplate(
+    gV('Nama'), 
+    gV('Satminkal'), 
+    gV('Kab/Kota'), 
+    gV('SKAB'), 
+    gV('Daftar Hadir'), 
+    gV('Laporan Kinerja'), 
+    gV('Catatan'), 
+    DriveApp.getFolderById(subfolderId)
+  );
   
   const idxPrint = getColIdx(headers, 'Status Print');
   if (idxPrint > -1) sheet.getRange(rowNumber, idxPrint + 1).setValue(STATUS_PRINT);
@@ -271,8 +299,14 @@ function executeAdminApi_(method, args) {
       if (args.length !== 0) throw new Error('Invalid arguments.');
       return inisialisasiCetakBatch();
     case 'simpanStatusVerval':
-      if (args.length !== 3 || !Number.isInteger(Number(args[0])) || Number(args[0]) < 2) throw new Error('Invalid arguments.');
-      return simpanStatusVerval(Number(args[0]), String(args[1] || ''), String(args[2] || ''));
+      if (args.length !== 5 || !Number.isInteger(Number(args[0])) || Number(args[0]) < 2) throw new Error('Invalid arguments.');
+      return simpanStatusVerval(
+        Number(args[0]),
+        String(args[1] || ''),
+        String(args[2] || ''),
+        String(args[3] || ''),
+        String(args[4] || '')
+      );
     case 'prosesSatuBarisPDFWeb':
       if (args.length !== 2 ||
           !Number.isInteger(Number(args[0])) || Number(args[0]) < 2 ||
@@ -286,6 +320,7 @@ function executeAdminApi_(method, args) {
 // ==========================================
 // PROSES PDF DI WEB
 // ==========================================
+
 
 function ambilDaftarPDF() {
   const fileList = [];
@@ -309,32 +344,35 @@ function ambilDaftarPDF() {
 function getMapResponses() {
   const sheet = getSheet(SHEET_1);
   if (!sheet) return {};
+  ensureAdminColumns_(sheet);
   const data = sheet.getDataRange().getValues();
   const h = data[0];
   
   const idx = { 
-    n: getColIdx(h, 'Nama'), 
-    k: getColIdx(h, 'Kab/Kota Satminkal/Sekolah'),
-    sm: getColIdx(h, 'Satminkal / Sekolah Induk'),
-    b: getColIdx(h, 'Berkas yang sudah dilengkapi'),
-    cat: getColIdx(h, 'Status Perbaikan') > -1 ? getColIdx(h, 'Status Perbaikan') : getColIdx(h, 'Catatan'),
-    stPrint: getColIdx(h, 'Status Print'), 
-    fileDoc: getColIdx(h, 'Upload Dokumen')
+    n: getColIdx(h, 'nama'), 
+    cat: getColIdx(h, 'catatan'), 
+    sp: getColIdx(h, 'status print'), 
+    s: getColIdx(h, 'Upload PDF SKAMT'), 
+    l: getColIdx(h, 'Upload PDF Laporan Kinerja'), 
+    d: getColIdx(h, 'Upload PDF Daftar Hadir'),
+    skamBln: getColIdx(h, 'Checklist Surat Keterangan Aktif Melaksanakan Tugas'),
+    lapkinBln: getColIdx(h, 'Checklist Laporan Kinerja'),
+    hadirBln: getColIdx(h, 'Checklist Daftar Hadir')
   };
 
   return data.slice(1).reduce((map, row, j) => {
-    const nama = getVal(row, idx.n);
+    const nama = getVal(row, idx.n).toLowerCase();
     if (nama) {
-      const namaKey = nama.toLowerCase();
-      map[namaKey] = { 
+      map[nama] = { 
         barisAsli: j + 2, 
-        nama: nama,
-        kabkota: getVal(row, idx.k),
-        satminkal: getVal(row, idx.sm),
-        berkas: getVal(row, idx.b),
         catatan: getVal(row, idx.cat) || 'Belum dicek', 
-        statusPrint: getVal(row, idx.stPrint), 
-        linkBerkas: getVal(row, idx.fileDoc), 
+        statusPrint: getVal(row, idx.sp), 
+        linkSKAM: getVal(row, idx.s), 
+        linkLapkin: getVal(row, idx.l), 
+        linkPresensi: getVal(row, idx.d),
+        skamBulan: getVal(row, idx.skamBln),
+        lapkinBulan: getVal(row, idx.lapkinBln),
+        hadirBulan: getVal(row, idx.hadirBln),
         sudahKumpul: true 
       };
     }
@@ -343,78 +381,70 @@ function getMapResponses() {
 }
 
 function ambilDataAntreanAdmin() {
-  const mapRes = getMapResponses();
   const sheet2 = getSheet(SHEET_2);
-  
-  // Jika Sheet 2 (Status Pengumpulan) kosong/belum diisi data master,
-  // maka otomatis langsung ambil & tampilkan data dari Sheet 1 (Form Responses).
-  if (!sheet2 || sheet2.getLastRow() <= 1) {
-    return Object.values(mapRes).map((res, index) => ({
-      no: index + 1,
-      barisAsli: res.barisAsli,
-      nama: res.nama,
-      kabkota: res.kabkota || '-',
-      satminkal: res.satminkal || '-',
-      berkas: res.berkas || '', // <--- PASTIKAN INI ADA
-      keterangan: 'Sudah Mengumpulkan',
-      perbaikan: res.catatan, 
-      statusPrint: res.statusPrint,
-      linkBerkas: res.linkBerkas
-    }));
-  }
-
-  // Jika Sheet 2 sudah ada data master
+  if (!sheet2) return [];
   const data2 = sheet2.getDataRange().getValues();
   const h2 = data2[0];
+  const mapRes = getMapResponses();
 
   return data2.slice(1).reduce((acc, row) => {
     const nama = getVal(row, getColIdx(h2, 'nama'));
     if (nama) {
-      const res = mapRes[nama.toLowerCase()] || { 
-        barisAsli: 0, 
+      const res = mapRes[
+        nama.toLowerCase()] || { barisAsli: 0, 
         catatan: 'Belum dicek', 
         statusPrint: '', 
-        linkBerkas: '',
-        berkas: '' 
-      };
+        linkSKAM: '', 
+        linkLapkin: '', 
+        linkPresensi: '', 
+        skamBulan:'', 
+        lapkinBulan:'', 
+        hadirBulan:'' };
       acc.push({
         no: acc.length + 1, 
         barisAsli: res.barisAsli, 
-        nama, 
-        kabkota: getVal(row, getColIdx(h2, 'kab/kota')) || res.kabkota || '-', 
-        satminkal: getVal(row, getColIdx(h2, 'satminkal')) || res.satminkal || '-',
-        berkas: res.berkas || '', // <--- DAN INI ADA
+        nama, kabkota: getVal(row, getColIdx(h2, 'kab/kota')) || '-', 
+        satminkal: getVal(row, getColIdx(h2, 'satminkal')) || '-',
         keterangan: getVal(row, getColIdx(h2, 'status')) || (res.barisAsli > 0 ? 'Sudah Mengumpulkan' : 'Belum Mengumpulkan'),
-        perbaikan: res.catatan,
-        statusPrint: res.statusPrint,
-        linkBerkas: res.linkBerkas
+        perbaikan: res.catatan, 
+        statusPrint: res.statusPrint, 
+        linkSKAM: res.linkSKAM, 
+        linkLapkin: res.linkLapkin, 
+        linkPresensi: res.linkPresensi,
+        skamBulan: res.skamBulan, 
+        lapkinBulan: res.lapkinBulan, 
+        hadirBulan: res.hadirBulan
       });
     }
     return acc;
   }, []);
 }
 
-function simpanStatusVerval(baris, statusBaru, berkasBaru) {
+function simpanStatusVerval(baris, catatan, skamBulan, lapkinBulan, hadirBulan) {
   try {
     const sheet = getSheet(SHEET_1);
-    const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+    ensureAdminColumns_(sheet);
+    const h = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
     
-    // Cari indeks kolom
-    const idxCatatan = getColIdx(headers, 'Status Perbaikan') > -1 ? getColIdx(headers, 'Status Perbaikan') : getColIdx(headers, 'Catatan');
-    const idxBerkas = getColIdx(headers, 'Berkas yang sudah dilengkapi');
-    
-    if (idxCatatan > -1) {
-      // 1. Simpan Status Perbaikan/Catatan
-      sheet.getRange(baris, idxCatatan + 1).setValue(statusBaru);
-      
-      // 2. Simpan Update Checklist Berkas (jika kolomnya ada)
-      if (idxBerkas > -1 && berkasBaru !== undefined) {
-        sheet.getRange(baris, idxBerkas + 1).setValue(berkasBaru);
+    // Perbaikan: Fungsi ini sekarang menangani penghapusan jika data kosong ("")
+    const setColVal = (name, val) => {
+      const i = getColIdx(h, name);
+      if (i > -1) {
+        if (val === "") {
+          sheet.getRange(baris, i + 1).clearContent();
+        } else {
+          sheet.getRange(baris, i + 1).setValue(val);
+        }
       }
-      clearPublicMonitorCache_();
-      return "Berhasil";
-    }
-    return "Gagal: Kolom 'Status Perbaikan' atau 'Catatan' tidak ditemukan.";
+    };
+
+    setColVal('Catatan', catatan);
+    setColVal('Checklist Surat Keterangan Aktif Melaksanakan Tugas', skamBulan);
+    setColVal('Checklist Laporan Kinerja', lapkinBulan);
+    setColVal('Checklist Daftar Hadir', hadirBulan);
+
+    clearPublicMonitorCache_();
+    return "Berhasil";
   } catch (e) { return "Error: " + e.message; }
 }
 
@@ -529,8 +559,24 @@ function clearPublicMonitorCache_() {
   CacheService.getScriptCache().remove(PUBLIC_MONITOR_CACHE_KEY);
 }
 
+function bukaAksesFolderLampiranKhususAdmin() {
+  try {
+    const folderLampiran = DriveApp.getFolderById(FOLDER_LAMPIRAN_ID);   
+    EMAIL_ADMIN.forEach(email => {
+      folderLampiran.addViewer(email);
+    });
+    return "✅ Akses berhasil diperbarui! Pratinjau PDF kini hanya bisa dibuka oleh email Admin yang terdaftar.";
+  } catch(e) {
+    return "❌ Error: " + e.message;
+  }
+}
+
+function jalankanBukaAksesFolder() {
+  alertUi(bukaAksesFolderLampiranKhususAdmin());
+}
+
 // ==========================================
-// PEMBERSIHAN DUPLIKAT & DRIVE
+// PEMBERSIHAN DUPLIKAT & OPTIMASI DRIVE
 // ==========================================
 function onFormSubmit(e) {
   cleanupDuplicateSubmissions();
@@ -548,26 +594,26 @@ function cleanupDuplicateSubmissions() {
   try {
     const sheet = getSheet(SHEET_1);
     if (!sheet) return "Sheet tidak ditemukan";
+    
     const data = sheet.getDataRange().getValues();
     const h = data[0];
-    const idxN = getColIdx(h, 'Nama');
-    const idxFile = getColIdx(h, 'Upload Dokumen');
-    
-    if (idxN === -1 || data.length <= 2) return "Tidak ada data untuk dibersihkan";
+    const idx = { n: getColIdx(h, 'nama'), s: getColIdx(h, 'Upload PDF SKAMT'), l: getColIdx(h, 'Upload PDF Laporan Kinerja'), p: getColIdx(h, 'Upload PDF Daftar Hadir') };
+    if (idx.n === -1 || data.length <= 2) return "Tidak ada data untuk dibersihkan";
     
     let seenNames = new Set(), rowsToDelete = [], delFiles = 0;
+    
     for (let i = data.length - 1; i >= 1; i--) {
-      const name = getVal(data[i], idxN).toLowerCase();
+      const name = getVal(data[i], idx.n).toLowerCase();
       if (!name) continue;
+      
       if (seenNames.has(name)) {
         rowsToDelete.push(i + 1);
-        if (idxFile > -1) {
-          extractFileIds(data[i][idxFile]).forEach(id => {
-            try { DriveApp.getFileById(id).setTrashed(true); delFiles++; } catch (e) {}
-          });
-        }
+        [idx.s, idx.l, idx.p].filter(x => x > -1).flatMap(x => extractFileIds(data[i][x])).forEach(id => {
+          try { DriveApp.getFileById(id).setTrashed(true); delFiles++; } catch (e) {}
+        });
       } else seenNames.add(name);
     }
+    
     rowsToDelete.forEach(r => sheet.deleteRow(r));
     return `Berhasil membersihkan ${rowsToDelete.length} baris duplikat dan menghapus ${delFiles} file sisa.`;
   } catch (e) { return "Error: " + e.message; }
@@ -577,12 +623,13 @@ function cleanupOrphanedFiles() {
   try {
     const sheet = getSheet(SHEET_1);
     if (!sheet) return "Sheet tidak ditemukan";
+    
     const h = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
     const refIds = new Set();
-    const idxFile = getColIdx(h, 'Upload Dokumen');
     
     sheet.getDataRange().getValues().slice(1).forEach(row => {
-      if (idxFile > -1) extractFileIds(row[idxFile]).forEach(id => refIds.add(id));
+      ['Upload PDF SKAMT', 'Upload PDF Laporan Kinerja', 'Upload PDF Daftar Hadir'].map(col => getColIdx(h, col))
+        .filter(x => x > -1).flatMap(x => extractFileIds(row[x])).forEach(id => refIds.add(id));
     });
 
     let delCount = 0;
@@ -597,6 +644,7 @@ function cleanupOrphanedFiles() {
       const sub = folder.getFolders();
       while (sub.hasNext()) scan(sub.next());
     };
+    
     scan(DriveApp.getFolderById(FOLDER_LAMPIRAN_ID));
     return `Berhasil membersihkan ${delCount} file sisa di dalam folder lampiran.`;
   } catch (e) { return "Error: " + e.message; }

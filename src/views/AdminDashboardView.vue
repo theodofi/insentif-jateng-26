@@ -206,17 +206,69 @@
     const availableWorkflows = ref([]);
     const editStatus = ref('');
     const statusInput = ref(null);
-    const checklistDocuments = computed(() =>
-        (editing.value?.workflow || props.workflow).endsWith('JulDes') ?
+    const spkkAjuanDocuments = [{
+            id: 'cover',
+            short: 'Cover',
+            label: 'Cover'
+        },
+        {
+            id: 'biodata',
+            short: 'Biodata Diri',
+            label: 'Biodata Diri'
+        },
+        {
+            id: 'permohonan',
+            short: 'Surat Permohonan',
+            label: 'Surat Permohonan'
+        },
+        {
+            id: 'sk_pengangkatan',
+            short: 'SK Pengangkatan',
+            label: 'Fotokopi Sah SK Pengangkatan'
+        },
+        {
+            id: 'sk_pembagian_tugas',
+            short: 'SK Pembagian Tugas',
+            label: 'Fotokopi Sah SK Pembagian Tugas / Surat Pernyataan Bertugas setiap semester'
+        },
+        {
+            id: 'ijazah_sma',
+            short: 'Ijazah SMA',
+            label: 'Fotokopi Sah Ijazah Pendidikan SMA'
+        },
+        {
+            id: 'ktp',
+            short: 'KTP',
+            label: 'Fotokopi Sah KTP'
+        },
+        {
+            id: 'kk',
+            short: 'Kartu Keluarga',
+            label: 'Fotokopi Sah Kartu Keluarga'
+        },
+        {
+            id: 'rekening',
+            short: 'Buku Rekening Mandiri',
+            label: 'Scan Buku Rekening (Mandiri)'
+        },
+        {
+            id: 'emis',
+            short: 'Profil EMIS',
+            label: 'Print out Profil EMIS'
+        }
+    ];
+    const checklistDocuments = computed(() => {
+        if (isSpkk.value) return spkkAjuanDocuments;
+        return (editing.value?.workflow || props.workflow).endsWith('JulDes') ?
             ajuanJulDesDocuments :
-            ajuanDocuments
-    );
+            ajuanDocuments;
+    });
     const activeTab = ref('skam');
     const previewTabs = [{
             key: 'skam',
-            label: 'SKAM',
+            label: 'SKAM/SKAB',
             field: 'linkSKAM',
-            title: 'SKAM'
+            title: 'SKAM/SKAB'
         },
         {
             key: 'lapkin',
@@ -1024,7 +1076,10 @@
         <div v-if="editing" class="verification-overlay fixed inset-0 flex items-center justify-center p-3" role="dialog" aria-modal="true" aria-labelledby="verval-title" @click.self="editing = null">
             <section class="verification-dialog flex w-full flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
                 <div class="verification-header flex items-center justify-between gap-2 border-b border-gray-200 bg-gray-50 px-4 py-2">
-                    <h3 id="verval-title" class="mb-0 truncate text-base font-bold text-gray-900">Verval: {{ editing.nama }}</h3>
+                    <div class="min-w-0">
+                        <h3 id="verval-title" class="mb-0 truncate text-base font-bold text-gray-900">Verval: {{ editing.nama }}</h3>
+                        <p v-if="editing.satminkal" class="mb-0 break-words text-sm text-gray-600">Satminkal: {{ editing.satminkal }}</p>
+                    </div>
                     <button class="btn-close" type="button" aria-label="Tutup" @click="editing = null"></button>
                 </div>
                 <div class="verification-body flex flex-col gap-2 overflow-y-auto px-3 py-2 md:p-4">
@@ -1033,7 +1088,7 @@
                             <button v-for="tab in previewTabs" :key="tab.key" type="button" class="btn btn-sm fw-semibold text-nowrap" :class="activeTab === tab.key ? 'btn-primary shadow-sm' : 'btn-outline-secondary'" @click="activeTab = tab.key">{{ tab.label }}</button>
                         </div>
                         <span v-else class="badge bg-secondary px-3 py-2 fs-8 fw-semibold shadow-sm"><i class="fa-solid fa-file-lines me-1"></i>Pratinjau Berkas</span>
-                        <a v-if="previewLink" :href="previewLink" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm fw-semibold" style="font-size: 1.4vh;">Buka File <i class="fa-solid fa-arrow-up-right-from-square ms-1"></i></a>
+                        <a v-if="previewLink" :href="previewLink" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary btn-sm fw-semibold preview-open-link">Buka File <i class="fa-solid fa-arrow-up-right-from-square ms-1"></i></a>
                     </div>
                     <div class="preview-frame relative flex w-full items-center justify-center rounded-xl border border-gray-200 bg-gray-50">
                         <iframe v-if="previewLink" :key="previewLink" :src="previewLink" title="Pratinjau berkas" class="h-full w-full rounded-xl border-0"></iframe>
@@ -1085,118 +1140,3 @@
         </div>
     </div>
 </template>
-
-<style scoped>
-    .verification-overlay {
-        z-index: 80;
-        background: rgba(15, 23, 42, .7);
-    }
-    .verification-dialog {
-        max-width: 1150px;
-        max-height: 96vh;
-    }
-    .verification-body {
-        min-height: 0;
-    }
-    .preview-frame {
-        height: 62vh;
-    }
-    .checklist-action {
-        font-size: 11px;
-    }
-    .status-template {
-        font-size: 11px;
-    }
-    .status-input {
-        resize: none;
-        overflow-y: hidden;
-        line-height: 1.4;
-    }
-    .save-button {
-        height: 54px;
-        font-size: 15px;
-    }
-    @media (min-width: 768px) {
-        .preview-frame {
-            height: 72vh;
-        }
-    }
-    @media (max-width: 767px) {
-        .verification-overlay {
-            padding: 0 !important;
-            align-items: stretch !important;
-        }
-        .verification-dialog {
-            height: 100vh;
-            height: 100dvh;
-            max-height: none;
-            max-width: none;
-            border-radius: 0 !important;
-            overflow-y: auto !important;
-            display: block !important;
-        }
-        .verification-header {
-            position: sticky;
-            top: 0;
-            z-index: 5;
-        }
-        .verification-body {
-            overflow: visible !important;
-            padding: .5rem !important;
-        }
-        .preview-frame {
-            height: 82vh;
-            height: 82dvh;
-            border-radius: .5rem !important;
-        }
-        .checklist-list {
-            max-height: none !important;
-            overflow: visible !important;
-        }
-        .checklist-list label {
-            padding: .5rem .75rem !important;
-            font-size: 13px !important;
-        }
-        .checklist-action,
-        .status-template {
-            font-size: 12px;
-            padding: .4rem .6rem !important;
-        }
-        .save-button {
-            position: sticky;
-            bottom: .5rem;
-        }
-    }
-    .filter-controls {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: .5rem;
-    }
-    .sort-button {
-        border: 0;
-        background: transparent;
-        color: inherit;
-        font-weight: 700;
-        padding: 0;
-        white-space: nowrap;
-    }
-    @media (min-width: 640px) {
-        .filter-controls {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-    }
-    @media (min-width: 1024px) {
-        .filter-controls {
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-        }
-    }
-    @media (min-width: 1280px) {
-        .filter-controls {
-            grid-template-columns: minmax(0, 1.25fr) repeat(4, minmax(0, 1fr));
-        }
-    }
-    .sort-button span {
-        margin-left: .25rem;
-        opacity: .65;
-    }
-</style>

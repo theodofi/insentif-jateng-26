@@ -1,3 +1,464 @@
+/* App.vue */
+.portal-app {
+    min-height: 100vh;
+    background: #f8fafc;
+    color: #1f2937;
+    font-family: Inter, Arial, sans-serif;
+  }
+  .portal-header {
+    position: sticky;
+  }
+  .portal-kicker {
+    font-size: .625rem;
+  }
+  .portal-brand-logo {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+  .portal-page-heading {
+    font-size: 1.5rem;
+  }
+  .portal-home-header {
+    padding: 1.2rem 1.5rem;
+  }
+  .portal-home-header-inner {
+    max-width: 76.875rem;
+    padding: 0;
+  }
+  .portal-home-header .portal-kicker {
+    font-size: .8125rem;
+    margin-bottom: .25rem;
+  }
+  .portal-home-header .portal-page-heading {
+    font-size: 1.625rem;
+  }
+  .portal-main.portal-home-main {
+    max-width: 76.125rem;
+    margin: 1rem auto;
+    padding: 1rem;
+  }
+  .portal-main.portal-admin-main {
+    max-width: 90rem;
+  }
+  .portal-account-email {
+    max-width: 12rem;
+  }
+  .portal-account-name {
+    max-width: 12rem;
+  }
+  .portal-menu-backdrop {
+    z-index: 40;
+    background: rgba(15, 23, 42, .4);
+  }
+  .portal-mobile-drawer {
+    z-index: 50;
+    width: min(21rem, 88vw);
+    animation: drawer-in .2s ease-out;
+  }
+  .portal-login-overlay {
+    z-index: 90;
+    background: rgba(15, 23, 42, .7);
+  }
+  .portal-embed-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 110;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(15, 23, 42, .75);
+    backdrop-filter: blur(4px);
+  }
+  .portal-embed-modal-dialog {
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 80rem);
+    height: min(92vh, 60rem);
+    overflow: hidden;
+    border-radius: 1rem;
+    background: #fff;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, .35);
+  }
+  .portal-embed-modal-header {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .75rem 1rem;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  .portal-embed-modal-header h2 {
+    margin: 0;
+    color: #1f2937;
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+  .portal-embed-modal-close {
+    display: inline-flex;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: .5rem;
+    background: transparent;
+    color: #4b5563;
+    cursor: pointer;
+    font-size: 1.25rem;
+  }
+  .portal-embed-modal-close:hover {
+    background: #f3f4f6;
+  }
+  .portal-embed-modal-frame {
+    width: 100%;
+    min-height: 0;
+    flex: 1 1 auto;
+    border: 0;
+  }
+  .portal-toast {
+    z-index: 100;
+  }
+  .min-w-48 {
+    min-width: 12rem;
+  }
+  .min-w-64 {
+    min-width: 16rem;
+  }
+  .teacher-search-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @media (min-width: 768px) {
+    .teacher-search-controls {
+      grid-template-columns: minmax(0, 1fr) 17rem auto;
+    }
+    .portal-main.portal-home-main {
+      padding: 1.5rem;
+    }
+    .portal-main.portal-admin-main {
+      padding-left: 1.5rem;
+      padding-right: 1.5rem;
+    }
+    .portal-home-header .portal-header-inner {
+      padding: 0;
+    }
+  }
+  @media (max-width: 767px) {
+    .portal-embed-modal-overlay {
+      padding: .5rem;
+    }
+    .portal-embed-modal-dialog {
+      height: 95vh;
+      border-radius: .75rem;
+    }
+    .portal-home-header {
+      padding: .75rem 1rem;
+    }
+    .portal-home-header .portal-kicker {
+      font-size: .55rem;
+    }
+    .portal-home-header .portal-page-heading {
+      font-size: 1.15rem;
+    }
+    .portal-home-header .portal-brand-logo {
+      width: 3rem;
+      height: 3rem;
+    }
+    .portal-home-header-inner {
+      max-width: 100%;
+    }
+  }
+  .page-enter-active,
+  .page-leave-active,
+  .page-appear-active {
+    transition: opacity .16s ease, transform .16s ease;
+  }
+  .page-enter-from,
+  .page-appear-from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  .page-leave-to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  .fade-enter-active,
+  .fade-leave-active {
+    transition: opacity .15s ease;
+  }
+  .fade-enter-from,
+  .fade-leave-to {
+    opacity: 0;
+  }
+  @keyframes drawer-in {
+    from {
+      transform: translateX(1rem);
+      opacity: .5;
+    }
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+
+/* AdminDashboardView.vue */
+.admin-view .preview-open-link {
+    font-size: 1.4vh;
+}
+
+.admin-view .verification-overlay {
+        z-index: 80;
+        background: rgba(15, 23, 42, .7);
+    }
+    .admin-view .verification-dialog {
+        max-width: 1150px;
+        max-height: 96vh;
+    }
+    .admin-view .verification-body {
+        min-height: 0;
+    }
+    .admin-view .preview-frame {
+        height: 62vh;
+    }
+    .admin-view .checklist-action {
+        font-size: 11px;
+    }
+    .admin-view .status-template {
+        font-size: 11px;
+    }
+    .admin-view .status-input {
+        resize: none;
+        overflow-y: hidden;
+        line-height: 1.4;
+    }
+    .admin-view .save-button {
+        height: 54px;
+        font-size: 15px;
+    }
+    @media (min-width: 768px) {
+        .admin-view .preview-frame {
+            height: 72vh;
+        }
+    }
+    @media (max-width: 767px) {
+        .admin-view .verification-overlay {
+            padding: 0 !important;
+            align-items: stretch !important;
+        }
+        .admin-view .verification-dialog {
+            height: 100vh;
+            height: 100dvh;
+            max-height: none;
+            max-width: none;
+            border-radius: 0 !important;
+            overflow-y: auto !important;
+            display: block !important;
+        }
+        .admin-view .verification-header {
+            position: sticky;
+            top: 0;
+            z-index: 5;
+        }
+        .admin-view .verification-body {
+            overflow: visible !important;
+            padding: .5rem !important;
+        }
+        .admin-view .preview-frame {
+            height: 82vh;
+            height: 82dvh;
+            border-radius: .5rem !important;
+        }
+        .admin-view .checklist-list {
+            max-height: none !important;
+            overflow: visible !important;
+        }
+        .admin-view .checklist-list label {
+            padding: .5rem .75rem !important;
+            font-size: 13px !important;
+        }
+        .admin-view .checklist-action,
+        .admin-view .status-template {
+            font-size: 12px;
+            padding: .4rem .6rem !important;
+        }
+        .admin-view .save-button {
+            position: sticky;
+            bottom: .5rem;
+        }
+    }
+    .admin-view .filter-controls {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: .5rem;
+    }
+    .admin-view .sort-button {
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font-weight: 700;
+        padding: 0;
+        white-space: nowrap;
+    }
+    @media (min-width: 640px) {
+        .admin-view .filter-controls {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+    @media (min-width: 1024px) {
+        .admin-view .filter-controls {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+    @media (min-width: 1280px) {
+        .admin-view .filter-controls {
+            grid-template-columns: minmax(0, 1.25fr) repeat(4, minmax(0, 1fr));
+        }
+    }
+    .admin-view .sort-button span {
+        margin-left: .25rem;
+        opacity: .65;
+    }
+
+/* PublicMonitorView.vue */
+.public-monitor-view .public-monitor-columns-combined col:nth-child(1) { width: 4%; }
+.public-monitor-view .public-monitor-columns-combined col:nth-child(2) { width: 17%; }
+.public-monitor-view .public-monitor-columns-combined col:nth-child(3) { width: 12%; }
+.public-monitor-view .public-monitor-columns-combined col:nth-child(4) { width: 15%; }
+.public-monitor-view .public-monitor-columns-combined col:nth-child(5) { width: 10%; }
+.public-monitor-view .public-monitor-columns-combined col:nth-child(6) { width: 14%; }
+.public-monitor-view .public-monitor-columns-combined col:nth-child(7) { width: 17%; }
+.public-monitor-view .public-monitor-columns-combined col:nth-child(8) { width: 11%; }
+.public-monitor-view .public-monitor-columns-single col:nth-child(1) { width: 5%; }
+.public-monitor-view .public-monitor-columns-single col:nth-child(2) { width: 19%; }
+.public-monitor-view .public-monitor-columns-single col:nth-child(3) { width: 14%; }
+.public-monitor-view .public-monitor-columns-single col:nth-child(4) { width: 18%; }
+.public-monitor-view .public-monitor-columns-single col:nth-child(5) { width: 15%; }
+.public-monitor-view .public-monitor-columns-single col:nth-child(6) { width: 17%; }
+.public-monitor-view .public-monitor-columns-single col:nth-child(7) { width: 12%; }
+
+.public-monitor-view .public-monitor-table {
+    width: 100%;
+    table-layout: fixed;
+  }
+  .public-monitor-view .public-monitor-table th,
+  .public-monitor-view .public-monitor-table td {
+    overflow-wrap: anywhere;
+  }
+
+/* CombinedDashboardView.vue */
+.combined-dashboard .category-switch {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(100%, 28rem);
+    padding: 4px;
+    border-radius: 9999px;
+    background: #f1f5f9;
+  }
+
+  .combined-dashboard .category-switch-indicator {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: calc(50% - 4px);
+    border-radius: 9999px;
+    background: #1d4ed8;
+    box-shadow: 0 1px 3px rgb(15 23 42 / 18%);
+    transition: transform 180ms ease;
+  }
+
+  .combined-dashboard .category-switch-indicator--berjalan {
+    transform: translateX(100%);
+  }
+
+  .combined-dashboard .category-switch-link {
+    position: relative;
+    z-index: 1;
+    border-radius: 9999px;
+    padding: 0.625rem 1rem;
+    color: #475569;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+    transition: color 180ms ease;
+  }
+
+  .combined-dashboard .category-switch-link--active {
+    color: #fff;
+  }
+
+  .combined-dashboard .category-switch-link:focus-visible {
+    outline: 2px solid #1d4ed8;
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .combined-dashboard .category-switch-indicator,
+    .combined-dashboard .category-switch-link {
+      transition: none;
+    }
+  }
+
+/* HomeView.vue */
+.home-page .home-general-links a {
+    border-color: #e5e7eb;
+    color: #1f2937;
+    background: #fff;
+  }
+  .home-page .home-general-links a:hover {
+    border-color: #cbd5e1;
+    background: #f8fafc;
+  }
+  .home-page .home-general-heading {
+    margin-bottom: 2.6875rem !important;
+  }
+  .home-page .home-search-section .teacher-search-form {
+    max-width: 60rem;
+  }
+  .home-page.home-page .home-general-section,
+  .home-page.home-page .home-search-section,
+  .home-page.home-page .home-berkas-section,
+  .home-page.home-page .home-teacher-section {
+    margin-bottom: 2.1875rem !important;
+  }
+  .home-page .home-search-heading {
+    margin-bottom: 1.625rem !important;
+  }
+  .home-page.home-page .home-search-section {
+    padding-bottom: 2.75rem !important;
+  }
+  .home-page .home-monitor-button {
+    text-decoration: none;
+  }
+  .home-page .home-service-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-width: 0;
+    min-height: 9.8125rem;
+    padding: 1.25rem !important;
+  }
+  .home-page .home-service-grid {
+    grid-auto-rows: 1fr;
+  }
+  .home-page .home-service-card-heading {
+    margin-bottom: 1.25rem !important;
+  }
+  @media (min-width: 768px) {
+    .home-page .home-service-card {
+      min-height: 9.8125rem;
+    }
+  }
+  @media (max-width: 767px) {
+    .home-page.home-page .home-search-section {
+      padding-bottom: 2rem !important;
+    }
+  }
+
 /* Shared Vue portal and dashboard styles */
 body { 
     font-family: 'Inter', sans-serif; 

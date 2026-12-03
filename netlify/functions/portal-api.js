@@ -3,10 +3,10 @@ const APPS_SCRIPT_ENDPOINTS = Object.freeze({
     ajuanJulDes: 'https://script.google.com/macros/s/AKfycbzCP3KmQOYMorQcYDkPo9diVoHaRzUgfhw_Jz5pAhba-MOnm3p9Ut39zn1sb1YLXRzFag/exec',
     berjalanJanJun: 'https://script.google.com/macros/s/AKfycby9AImHXGYpzR5MYRVyugOvAbW1_l56JlTZtv6yG6dHLYeRcrS4riNxvxnrq9ZatW9s/exec',
     berjalanJulDes: 'https://script.google.com/macros/s/AKfycbxIog3m0lBVkVr2-Z_h5EYXvHE5-8aPu_JODf8C66CKgx97ddDrE4fBhkQ9ay0mveSS/exec',
-    ajuanSpkkJanJun: 'REPLACE_WITH_SPKK_AJUAN_JANJUN_APPS_SCRIPT_WEB_APP_URL',
-    ajuanSpkkJulDes: 'REPLACE_WITH_SPKK_AJUAN_JULDES_APPS_SCRIPT_WEB_APP_URL',
-    berjalanSpkkJanJun: 'REPLACE_WITH_SPKK_BERJALAN_JANJUN_APPS_SCRIPT_WEB_APP_URL',
-    berjalanSpkkJulDes: 'REPLACE_WITH_SPKK_BERJALAN_JULDES_APPS_SCRIPT_WEB_APP_URL'
+    ajuanSpkkJanJun: 'https://script.google.com/macros/s/AKfycbyHSk6Tb2q_nlDSiNXKWTERUaxUP0g9c8lLfNYBsQtDB9sFt70p1yqwrM9ovoQXqVSfvA/exec',
+    ajuanSpkkJulDes: 'https://script.google.com/macros/s/AKfycbzm2qddHgCu8t6mDOWpVLx-bTGKnKj8sgH0Utx1Ya3lICeyVK9toDcSEUklFd93jd6e/exec',
+    berjalanSpkkJanJun: 'https://script.google.com/macros/s/AKfycbyNZz-jH-5zTugQZ6MRtFtnypqWgO-lV9b3BwUZBaWTqkybszkTpaAsThdPweA-JHyoBQ/exec',
+    berjalanSpkkJulDes: 'https://script.google.com/macros/s/AKfycbyXhMxTP3CHUCxO1M11G1RwT3yhJCO2hWxEqeUz-65v1FdhS7H4fI1yRILxLfTd34y6LA/exec'
 });
 const TEACHER_SEARCH_ENDPOINT = 'https://script.google.com/macros/s/AKfycbxq4ZIhzpZjOSiqNfNnT8kudjPdZCm4WBE33bjcAkP9JiqVDGLE7cCpQ_pjpSNJxNz0Xw/exec';
 

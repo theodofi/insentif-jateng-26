@@ -38,24 +38,28 @@
   ];
   const generalLinks = [{
       href: 'https://docs.google.com/forms/d/e/1FAIpQLSe2fBkoKafX7YyElnvhXQBgu_YlREWowjRsQkqHchUw3kJl8A/viewform?usp=dialog',
+    previewUrl: 'https://docs.google.com/forms/d/e/1FAIpQLSe2fBkoKafX7YyElnvhXQBgu_YlREWowjRsQkqHchUw3kJl8A/viewform?embedded=true',
       icon: 'fa-paper-plane',
       label: 'Update Usulan / Usulan Baru',
       toast: 'Membuka Update Usulan...'
     },
     {
-      href: 'https://drive.google.com/drive/folders/1N67p-TTXrkqtl0TERoctiJh1nxo2kyGe?usp=sharing',
+    href: 'https://drive.google.com/file/d/1iPF2NQVOBeeeDZDh0y6hLkpGHfTcJZ1V',
+    previewUrl: 'https://drive.google.com/file/d/1iPF2NQVOBeeeDZDh0y6hLkpGHfTcJZ1V/preview',
       icon: 'fa-book',
       label: 'Regulasi',
       toast: 'Membuka Regulasi...'
     },
     {
       href: 'https://drive.google.com/drive/folders/1J_nsPqy-HKuSrYjh5U7MAG4WMUkVm40H?usp=drive_link',
+    previewUrl: 'https://drive.google.com/embeddedfolderview?id=1J_nsPqy-HKuSrYjh5U7MAG4WMUkVm40H#list',
       icon: 'fa-file',
       label: 'Format',
       toast: 'Membuka Format...'
     },
     {
       href: 'https://drive.google.com/file/d/1gKj-lD36JnEKbkjEPOtKlad000XEeZW8',
+    previewUrl: 'https://drive.google.com/file/d/1gKj-lD36JnEKbkjEPOtKlad000XEeZW8/preview',
       icon: 'fa-print',
       label: 'Materi PPT Sosialisasi',
       toast: 'Membuka Materi PPT Sosialisasi...'
@@ -75,6 +79,7 @@
   const adminSummaryLoading = ref(false);
   const adminSummaryError = ref('');
   const teachers = ref([]);
+  const activeGeneralPreview = ref(null);
   const currentPage = ref(1);
   const pageSize = 5;
   const pageCount = computed(() => Math.ceil(teachers.value.length / pageSize));
@@ -83,6 +88,17 @@
     window.dispatchEvent(new CustomEvent('portal-toast', {
       detail: message
     }));
+  }
+  function handleGeneralLinkClick(event, link) {
+    if (link.previewUrl) {
+      event.preventDefault();
+      activeGeneralPreview.value = link;
+      return;
+    }
+    showToast(link.toast);
+  }
+  function handleRegulationKeydown(event) {
+    if (event.key === 'Escape' && activeGeneralPreview.value) activeGeneralPreview.value = null;
   }
   function syncAdminSession() {
     try {
@@ -109,11 +125,13 @@
   }
   onMounted(() => {
     syncAdminSession();
+    window.addEventListener('keydown', handleRegulationKeydown);
     window.addEventListener('portal-admin-ready', handleSessionChange);
     window.addEventListener('portal-session-changed', handleSessionChange);
     window.addEventListener('storage', handleSessionChange);
   });
   onUnmounted(() => {
+    window.removeEventListener('keydown', handleRegulationKeydown);
     window.removeEventListener('portal-admin-ready', handleSessionChange);
     window.removeEventListener('portal-session-changed', handleSessionChange);
     window.removeEventListener('storage', handleSessionChange);
@@ -447,7 +465,7 @@
         </p>
       </div>
       <div class="home-general-links flex flex-col sm:flex-row gap-3 justify-center">
-        <a v-for="link in generalLinks" :key="link.label" :href="link.href" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center border align-middle text-sm rounded-md py-2 px-4 shadow-sm flex-1" @click="showToast(link.toast)">
+        <a v-for="link in generalLinks" :key="link.label" :href="link.href" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center border align-middle text-sm rounded-md py-2 px-4 shadow-sm flex-1" @click="handleGeneralLinkClick($event, link)">
           <i class="fa-solid mr-2" :class="link.icon"></i>{{ link.label }}
         </a>
       </div>
@@ -575,62 +593,18 @@
         </RouterLink>
       </div>
     </section>
+    <Teleport to="body">
+      <div v-if="activeGeneralPreview" class="portal-embed-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="general-preview-title" @click.self="activeGeneralPreview = null">
+        <section class="portal-embed-modal-dialog">
+          <header class="portal-embed-modal-header">
+            <h2 id="general-preview-title">{{ activeGeneralPreview.label }}</h2>
+            <button type="button" class="portal-embed-modal-close" aria-label="Tutup pratinjau" @click="activeGeneralPreview = null">
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+          </header>
+          <iframe :src="activeGeneralPreview.previewUrl" :title="`Pratinjau ${activeGeneralPreview.label}`" class="portal-embed-modal-frame"></iframe>
+        </section>
+      </div>
+    </Teleport>
   </div>
 </template>
-
-<style scoped>
-  .home-general-links a {
-    border-color: #e5e7eb;
-    color: #1f2937;
-    background: #fff;
-  }
-  .home-general-links a:hover {
-    border-color: #cbd5e1;
-    background: #f8fafc;
-  }
-  .home-general-heading {
-    margin-bottom: 2.6875rem !important;
-  }
-  .home-search-section .teacher-search-form {
-    max-width: 60rem;
-  }
-  .home-page .home-general-section,
-  .home-page .home-search-section,
-  .home-page .home-berkas-section,
-  .home-page .home-teacher-section {
-    margin-bottom: 2.1875rem !important;
-  }
-  .home-search-heading {
-    margin-bottom: 1.625rem !important;
-  }
-  .home-page .home-search-section {
-    padding-bottom: 2.75rem !important;
-  }
-  .home-monitor-button {
-    text-decoration: none;
-  }
-  .home-service-card {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    min-width: 0;
-    min-height: 9.8125rem;
-    padding: 1.25rem !important;
-  }
-  .home-service-grid {
-    grid-auto-rows: 1fr;
-  }
-  .home-service-card-heading {
-    margin-bottom: 1.25rem !important;
-  }
-  @media (min-width: 768px) {
-    .home-service-card {
-      min-height: 9.8125rem;
-    }
-  }
-  @media (max-width: 767px) {
-    .home-page .home-search-section {
-      padding-bottom: 2rem !important;
-    }
-  }
-</style>

@@ -1,6 +1,7 @@
 <script setup>
   import {
     computed,
+    onMounted,
     onUnmounted,
     ref,
     watch
@@ -35,6 +36,8 @@
   const filteredCount = ref(0);
   const loading = ref(false);
   const errorMessage = ref('');
+  const activeUploadUrl = ref('');
+  const activeUploadTitle = ref('');
   const query = ref('');
   const region = ref('');
   const hasQuery = ref(false);
@@ -87,6 +90,19 @@
   }
   function uploadUrlFor(row) {
     return (props.audience === 'spkk' ? spkkUploadLinks : teacherUploadLinks)[row.workflow] || '';
+  }
+  function openUploadModal(url, sourcePeriod) {
+    const embedUrl = new URL(url);
+    embedUrl.searchParams.set('embedded', 'true');
+    activeUploadTitle.value = `Unggah Berkas ${categoryLabel.value} ${sourcePeriod}`;
+    activeUploadUrl.value = embedUrl.toString();
+  }
+  function closeUploadModal() {
+    activeUploadUrl.value = '';
+    activeUploadTitle.value = '';
+  }
+  function handleUploadModalKeydown(event) {
+    if (event.key === 'Escape' && activeUploadUrl.value) closeUploadModal();
   }
   function statusClass(value) {
     const status = String(value || '').toLowerCase();
@@ -226,11 +242,15 @@
   }, {
     immediate: true
   });
-  onUnmounted(() => { loadSequence += 1; });
+  onMounted(() => window.addEventListener('keydown', handleUploadModalKeydown));
+  onUnmounted(() => {
+    loadSequence += 1;
+    window.removeEventListener('keydown', handleUploadModalKeydown);
+  });
 </script>
 
 <template>
-  <div>
+  <div class="public-monitor-view">
     <section class="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm md:p-8">
     <div class="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
       <div>
@@ -264,24 +284,24 @@
     </div>
     <div v-if="hasQuery && !loading && (!errorMessage || pageData.length)" class="table-responsive touch-pan-x overflow-x-auto overscroll-x-contain rounded-xl border border-gray-200">
       <table class="table table-hover table-fixed public-monitor-table mb-0 align-middle">
-        <colgroup v-if="combined">
-          <col style="width: 4%">
-          <col style="width: 17%">
-          <col style="width: 12%">
-          <col style="width: 15%">
-          <col style="width: 10%">
-          <col style="width: 14%">
-          <col style="width: 17%">
-          <col style="width: 11%">
+        <colgroup v-if="combined" class="public-monitor-columns-combined">
+          <col>
+          <col>
+          <col>
+          <col>
+          <col>
+          <col>
+          <col>
+          <col>
         </colgroup>
-        <colgroup v-else>
-          <col style="width: 5%">
-          <col style="width: 19%">
-          <col style="width: 14%">
-          <col style="width: 18%">
-          <col style="width: 15%">
-          <col style="width: 17%">
-          <col style="width: 12%">
+        <colgroup v-else class="public-monitor-columns-single">
+          <col>
+          <col>
+          <col>
+          <col>
+          <col>
+          <col>
+          <col>
         </colgroup>
         <thead class="table-light">
           <tr>
@@ -309,15 +329,14 @@
                 <td><span :class="[collectionClass(row.keterangan), 'text-wrap']">{{ row.keterangan }}</span></td>
                 <td><span :class="[statusClass(row.perbaikan), 'text-start', 'text-wrap']">{{ row.perbaikan }}</span></td>
                 <td>
-                  <a
+                  <button
                     v-if="uploadUrlFor(row)"
-                    :href="uploadUrlFor(row)"
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    type="button"
                     class="btn btn-outline-primary btn-sm"
+                    @click="openUploadModal(uploadUrlFor(row), row.periode)"
                   >
                     <i class="fa-solid fa-upload me-1"></i>Unggah
-                  </a>
+                  </button>
                   <span v-else class="text-secondary">—</span>
                 </td>
               </tr>
@@ -332,15 +351,14 @@
               <td><span :class="[collectionClass(row.keterangan), 'text-wrap']">{{ row.keterangan }}</span></td>
               <td><span :class="[statusClass(row.perbaikan), 'text-start', 'text-wrap']">{{ row.perbaikan }}</span></td>
               <td>
-                <a
+                <button
                   v-if="uploadUrlFor(row)"
-                  :href="uploadUrlFor(row)"
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  type="button"
                   class="btn btn-outline-primary btn-sm"
+                  @click="openUploadModal(uploadUrlFor(row), row.periode)"
                 >
                   <i class="fa-solid fa-upload me-1"></i>Unggah
-                </a>
+                </button>
                 <span v-else class="text-secondary">—</span>
               </td>
             </tr>
@@ -363,29 +381,30 @@
       <p class="mb-4 text-sm text-gray-600">Pilih periode yang sesuai untuk mengunggah berkas.</p>
       <div class="flex flex-wrap justify-center gap-3">
         <template v-for="source in dataWorkflows" :key="source.workflow">
-          <a
+          <button
             v-if="uploadUrlFor(source)"
-            :href="uploadUrlFor(source)"
-            target="_blank"
-            rel="noopener noreferrer"
+            type="button"
             class="btn btn-outline-primary d-inline-flex align-items-center gap-2 px-4 py-3"
+            @click="openUploadModal(uploadUrlFor(source), source.period)"
           >
             <i class="fa-solid fa-upload" aria-hidden="true"></i>Unggah {{ categoryLabel }} {{ source.period }}
-          </a>
+          </button>
           <span v-else class="text-sm text-gray-600">Tautan unggah {{ source.period }} belum tersedia.</span>
         </template>
       </div>
     </section>
+    <Teleport to="body">
+      <div v-if="activeUploadUrl" class="portal-embed-modal-overlay" role="dialog" aria-modal="true" aria-labelledby="upload-modal-title" @click.self="closeUploadModal">
+        <section class="portal-embed-modal-dialog">
+          <header class="portal-embed-modal-header">
+            <h2 id="upload-modal-title">{{ activeUploadTitle }}</h2>
+            <button type="button" class="portal-embed-modal-close" aria-label="Tutup formulir unggah" @click="closeUploadModal">
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+          </header>
+          <iframe :src="activeUploadUrl" :title="activeUploadTitle" class="portal-embed-modal-frame"></iframe>
+        </section>
+      </div>
+    </Teleport>
   </div>
 </template>
-
-<style scoped>
-  .public-monitor-table {
-    width: 100%;
-    table-layout: fixed;
-  }
-  .public-monitor-table th,
-  .public-monitor-table td {
-    overflow-wrap: anywhere;
-  }
-</style>

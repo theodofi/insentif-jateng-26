@@ -7,5 +7,7 @@ export const teacherUploadLinks = Object.freeze({
 
 export const spkkUploadLinks = Object.freeze({
   ajuanSpkkJanJun: 'https://docs.google.com/forms/d/e/1FAIpQLSfxrBymaLpMdPsPrdy7yNxjoVDY0k43xRIb6A3-IQ2k87mPHA/viewform',
-  berjalanSpkkJanJun: 'https://docs.google.com/forms/d/e/1FAIpQLSfZL71tAamCB2F2s-Wdj1QWZpyMO-GvVSjvgTW34JJrPnTixQ/viewform'
+  ajuanSpkkJulDes: 'https://docs.google.com/forms/d/e/1FAIpQLSfyKGhXh7A9rdF3yXWidctCuJdmiOSwNnZyObZl37s_p8nX9w/viewform',
+  berjalanSpkkJanJun: 'https://docs.google.com/forms/d/e/1FAIpQLSfZL71tAamCB2F2s-Wdj1QWZpyMO-GvVSjvgTW34JJrPnTixQ/viewform',
+  berjalanSpkkJulDes: 'https://docs.google.com/forms/d/e/1FAIpQLSc8JT9ONtmYFluu9A9unKO84-hwCypl75eZQPWBJq2dd1jtHA/viewform'
 });

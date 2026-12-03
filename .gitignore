@@ -3,5 +3,7 @@ node_modules/
 dist/
 # Local Netlify folder
 .netlify
-apps-script/
+apps-script/*
+!apps-script/Guru/
+!apps-script/Tendik/
 
