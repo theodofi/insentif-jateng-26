@@ -40,6 +40,7 @@
   const activeUploadTitle = ref('');
   const query = ref('');
   const region = ref('');
+  const verificationFilter = ref('');
   const hasQuery = ref(false);
   const submittedSearch = ref(null);
   const page = ref(1);
@@ -146,6 +147,7 @@
               page: pageNumber,
               pageSize: 50,
               q: searchQuery,
+              status: search.status,
               workflow: source.workflow
             });
             if (!result || !Array.isArray(result.dataList) ||
@@ -227,7 +229,7 @@
     }
   }
   function submitSearch() {
-    const search = { query: query.value.trim(), region: region.value };
+    const search = { query: query.value.trim(), region: region.value, status: verificationFilter.value };
     page.value = 1;
     clearSearchResults();
     if (!search.query && !search.region) {
@@ -274,6 +276,11 @@
         <select v-model="region" class="form-select sm:w-56" aria-label="Filter Kab/Kota">
           <option value="">Semua Kab/Kota</option>
           <option v-for="[value, label] in regions" :key="value" :value="value">{{ label }}</option>
+        </select>
+        <select v-model="verificationFilter" class="form-select sm:w-56" aria-label="Filter status verval">
+          <option value="">Semua status verval</option>
+          <option value="perbaikan">Perbaikan</option>
+          <option value="catatan">Catatan Khusus</option>
         </select>
         <button type="submit" class="btn btn-primary">Cari</button>
       </div>

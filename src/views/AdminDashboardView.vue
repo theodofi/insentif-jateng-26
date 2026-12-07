@@ -109,6 +109,11 @@
             id: 'rekening',
             short: 'Buku Rekening',
             label: 'Fotokopi Buku Rekening'
+        },
+        {
+            id: 'simpatika',
+            short: 'Simpatika / Emis',
+            label: 'Print Out Simpatika / Emis'
         }
     ];
     const ajuanJulDesDocuments = [{
@@ -386,7 +391,8 @@
             const matchesVerification = !verificationFilter.value ||
                 (verificationFilter.value === 'lengkap' && state.complete) ||
                 (verificationFilter.value === 'belum_dicek' && state.pendingReview) ||
-                (verificationFilter.value === 'perbaikan' && (state.correction || state.specialNote));
+                (verificationFilter.value === 'perbaikan' && state.correction) ||
+                (verificationFilter.value === 'catatan' && state.specialNote);
             const paymentStatus = String(row.statusPembayaran || '').trim();
             const matchesPayment = !paymentFilter.value ||
                 (paymentFilter.value === '__empty__'
@@ -932,6 +938,7 @@
                         <option value="lengkap">Lengkap</option>
                         <option value="belum_dicek">Belum diverifikasi</option>
                         <option value="perbaikan">Perbaikan</option>
+                        <option value="catatan">Catatan Khusus</option>
                     </select>
                     <select v-if="!isSpkk" v-model="paymentFilter" class="form-select" aria-label="Filter status pembayaran">
                         <option value="">Semua status pembayaran</option>
