@@ -547,8 +547,14 @@
         return 'badge bg-light text-secondary border';
     }
     function reviewStatusLabel(row) {
-        const status = String(row.perbaikan || '').trim();
-        return !status || status.toLowerCase() === 'belum dicek' ? 'Belum diverifikasi' : status;
+        const status = String(row.perbaikan || '');
+        const normalizedStatus = status.trim().toLowerCase();
+        return !normalizedStatus || normalizedStatus === 'belum dicek' ? 'Belum diverifikasi' : status;
+    }
+    function reviewStatusLines(row) {
+        return reviewStatusLabel(row)
+            .replace(/\\r\\n|\\n|\\r/g, '\n')
+            .split(/\r\n|\r|\n/);
     }
     function mergedFieldValue(rows, field) {
         const values = rows.map(row => String(row[field] || '').trim() || '—');
@@ -668,28 +674,51 @@
     }
     async function saveVerification() {
         if (!editing.value || saving.value) return;
+        const editedRow = editing.value;
+        const statusToSave = editStatus.value;
+        const isRunningWorkflow = editedRow.workflow.startsWith('berjalan');
+        const documentsToSave = checkedDocuments.value.join(', ');
+        const monthsToSave = {
+            skam: checkedMonths.value.skam.join(', '),
+            lapkin: checkedMonths.value.lapkin.join(', '),
+            hadir: checkedMonths.value.hadir.join(', ')
+        };
         saving.value = true;
         errorMessage.value = '';
         try {
             let response;
-            if (isBerjalan.value) {
+            if (isRunningWorkflow) {
                 response = await portalApi.adminCall('simpanStatusVerval', [
-                    Number(editing.value.barisAsli),
-                    editStatus.value.trim(),
-                    checkedMonths.value.skam.join(', '),
-                    checkedMonths.value.lapkin.join(', '),
-                    checkedMonths.value.hadir.join(', ')
-                ], editing.value.workflow);
+                    Number(editedRow.barisAsli),
+                    statusToSave,
+                    monthsToSave.skam,
+                    monthsToSave.lapkin,
+                    monthsToSave.hadir
+                ], editedRow.workflow);
             } else {
                 response = await portalApi.adminCall('simpanStatusVerval', [
-                    Number(editing.value.barisAsli),
-                    editStatus.value.trim(),
-                    checkedDocuments.value.join(', ')
-                ], editing.value.workflow);
+                    Number(editedRow.barisAsli),
+                    statusToSave,
+                    documentsToSave
+                ], editedRow.workflow);
             }
             if (response !== 'Berhasil') throw new Error(`Status tidak tersimpan: ${String(response || 'respons kosong dari server')}`);
+            allData.value = allData.value.map(row => {
+                if (row.workflow !== editedRow.workflow ||
+                    Number(row.barisAsli) !== Number(editedRow.barisAsli)) return row;
+                return {
+                    ...row,
+                    perbaikan: statusToSave,
+                    ...(isRunningWorkflow ? {
+                        skamBulan: monthsToSave.skam,
+                        lapkinBulan: monthsToSave.lapkin,
+                        hadirBulan: monthsToSave.hadir
+                    } : {
+                        berkas: documentsToSave
+                    })
+                };
+            });
             editing.value = null;
-            await loadData();
         } catch (error) {
             errorMessage.value = error.message.startsWith('Status tidak tersimpan:') ?
                 error.message :
@@ -937,7 +966,7 @@
                                     <p class="mb-2 text-sm font-semibold text-gray-700">{{ row.periode }}</p>
                                     <div class="mb-3 flex flex-wrap gap-2">
                                         <span :class="statusBadge(row.keterangan)">{{ row.keterangan || 'Belum Mengumpulkan' }}</span>
-                                        <span :class="[reviewBadge(row), 'text-start']">{{ reviewStatusLabel(row) }}</span>
+                                        <span :class="[reviewBadge(row), 'text-start', 'review-status-label']"><template v-for="(line, index) in reviewStatusLines(row)" :key="index"><br v-if="index">{{ line }}</template></span>
                                     </div>
                                 </div>
                                 <div class="admin-card-action">
@@ -972,7 +1001,7 @@
                             <div class="admin-card-action-info">
                                 <div class="mb-3 flex flex-wrap gap-2">
                                     <span :class="statusBadge(row.keterangan)">{{ row.keterangan || 'Belum Mengumpulkan' }}</span>
-                                    <span :class="[reviewBadge(row), 'text-start']">{{ reviewStatusLabel(row) }}</span>
+                                    <span :class="[reviewBadge(row), 'text-start', 'review-status-label']"><template v-for="(line, index) in reviewStatusLines(row)" :key="index"><br v-if="index">{{ line }}</template></span>
                                 </div>
                             </div>
                             <div class="admin-card-action">
@@ -1012,7 +1041,7 @@
                                         </template>
                                         <td>{{ row.periode }}</td>
                                         <td class="admin-col-collection"><span :class="[statusBadge(row.keterangan), 'text-wrap']">{{ row.keterangan || 'Belum Mengumpulkan' }}</span></td>
-                                        <td><span :class="[reviewBadge(row), 'text-start']">{{ reviewStatusLabel(row) }}</span></td>
+                                        <td><span :class="[reviewBadge(row), 'text-start', 'review-status-label']"><template v-for="(line, index) in reviewStatusLines(row)" :key="index"><br v-if="index">{{ line }}</template></span></td>
                                         <td><button class="btn btn-sm btn-primary text-nowrap" :disabled="!Number(row.barisAsli)" @click="editRow(row)">Verval</button></td>
                                     </tr>
                                 </template>
@@ -1026,7 +1055,7 @@
                                     <td>{{ row.statusPrint || '—' }}</td>
                                     <td v-if="!isSpkk">{{ row.statusPembayaran || '—' }}</td>
                                     <td class="admin-col-collection"><span :class="[statusBadge(row.keterangan), 'text-wrap']">{{ row.keterangan || 'Belum Mengumpulkan' }}</span></td>
-                                    <td><span :class="[reviewBadge(row), 'text-start']">{{ reviewStatusLabel(row) }}</span></td>
+                                    <td><span :class="[reviewBadge(row), 'text-start', 'review-status-label']"><template v-for="(line, index) in reviewStatusLines(row)" :key="index"><br v-if="index">{{ line }}</template></span></td>
                                     <td><button class="btn btn-sm btn-primary text-nowrap" :disabled="!Number(row.barisAsli)" @click="editRow(row)">Verval</button></td>
                                 </tr>
                             </template>

@@ -113,6 +113,11 @@
     if (status.includes('sudah print')) return 'badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle';
     return 'badge bg-light text-dark border text-wrap';
   }
+  function statusLines(value) {
+    return String(value || '')
+      .replace(/\\r\\n|\\n|\\r/g, '\n')
+      .split(/\r\n|\r|\n/);
+  }
   function collectionClass(value) {
     const status = String(value || '').toLowerCase();
     if (!status || status.includes('belum')) return 'badge bg-danger-subtle text-danger-emphasis border border-danger-subtle';
@@ -327,7 +332,7 @@
                 </template>
                 <td>{{ row.periode }}</td>
                 <td><span :class="[collectionClass(row.keterangan), 'text-wrap']">{{ row.keterangan }}</span></td>
-                <td><span :class="[statusClass(row.perbaikan), 'text-start', 'text-wrap']">{{ row.perbaikan }}</span></td>
+                <td><span :class="[statusClass(row.perbaikan), 'text-start', 'text-wrap', 'review-status-label']"><template v-for="(line, index) in statusLines(row.perbaikan)" :key="index"><br v-if="index">{{ line }}</template></span></td>
                 <td>
                   <button
                     v-if="uploadUrlFor(row)"
@@ -349,7 +354,7 @@
               <td>{{ row.kabkota }}</td>
               <td class="min-w-48">{{ row.satminkal }}</td>
               <td><span :class="[collectionClass(row.keterangan), 'text-wrap']">{{ row.keterangan }}</span></td>
-              <td><span :class="[statusClass(row.perbaikan), 'text-start', 'text-wrap']">{{ row.perbaikan }}</span></td>
+              <td><span :class="[statusClass(row.perbaikan), 'text-start', 'text-wrap', 'review-status-label']"><template v-for="(line, index) in statusLines(row.perbaikan)" :key="index"><br v-if="index">{{ line }}</template></span></td>
               <td>
                 <button
                   v-if="uploadUrlFor(row)"
@@ -403,7 +408,7 @@
               </div>
               <div>
                 <dt>Verval</dt>
-                <dd><span :class="[statusClass(row.perbaikan), 'text-start', 'text-wrap']">{{ row.perbaikan }}</span></dd>
+                <dd><span :class="[statusClass(row.perbaikan), 'text-start', 'text-wrap', 'review-status-label']"><template v-for="(line, index) in statusLines(row.perbaikan)" :key="index"><br v-if="index">{{ line }}</template></span></dd>
               </div>
             </dl>
           </div>

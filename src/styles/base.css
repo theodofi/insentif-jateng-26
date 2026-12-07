@@ -233,6 +233,10 @@
         overflow-y: hidden;
         line-height: 1.4;
     }
+    .admin-view .review-status-label,
+    .public-monitor-view .review-status-label {
+        white-space: break-spaces;
+    }
     .admin-view .save-button {
         height: 54px;
         font-size: 15px;
@@ -379,6 +383,9 @@
         }
         .admin-view .admin-queue-data-table .badge {
             white-space: normal;
+        }
+        .admin-view .admin-queue-data-table .badge.review-status-label {
+            white-space: break-spaces;
         }
     }
 

@@ -332,7 +332,7 @@ function getMapResponses() {
         kabkota: getVal(row, idx.k),
         satminkal: getVal(row, idx.sm),
         berkas: getVal(row, idx.b),
-        catatan: getVal(row, idx.cat) || 'Belum dicek', 
+        catatan: String(row[idx.cat] || '') || 'Belum dicek',
         statusPrint: getVal(row, idx.stPrint), 
         linkBerkas: getVal(row, idx.fileDoc), 
         sudahKumpul: true 

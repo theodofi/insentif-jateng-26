@@ -1,8 +1,7 @@
-// TODO: Replace these four IDs with the Juli-Desember spreadsheet and Drive IDs.
-const SPREADSHEET_ID = 'REPLACE_WITH_JULI_DESEMBER_SPREADSHEET_ID';
-const TEMPLATE_ID = 'REPLACE_WITH_JULI_DESEMBER_PDF_TEMPLATE_ID';
-const FOLDER_ID = 'REPLACE_WITH_JULI_DESEMBER_PDF_OUTPUT_FOLDER_ID';
-const FOLDER_LAMPIRAN_ID = 'REPLACE_WITH_JULI_DESEMBER_UPLOAD_FOLDER_ID';
+const SPREADSHEET_ID = '1M7yG2sXWuIaJwzagK_4PJMuUGBXUnYHTfhiIbCVGawY';
+const TEMPLATE_ID = '16wxoFiI9oq2dnqjQL2xUTmUuFBFOz626i7DPvtTMMlo';
+const FOLDER_ID = '1ZiVoupKP129hEnKAXAxq9tPVcv2kXbc_';
+const FOLDER_LAMPIRAN_ID = '1DHlpHwUIzKI-S-RrhxhoSZgcIgqZ0j1FT9r8P-lye7DHFVHsGyxSzJqQJfcs70_Sc4FCDKIN';
 
 const STATUS_PRINT = 'Sudah Print';
 const PUBLIC_MONITOR_CACHE_KEY = 'public_monitor_snapshot_v1';
@@ -11,12 +10,9 @@ const PUBLIC_MONITOR_CACHE_TTL_SECONDS = 30;
 const SHEET_1 = 'Form Responses 1';
 const SHEET_2 = 'Status Pengumpulan';
 
-
-
 const EMAIL_ADMIN = [
   "theo.hasiholan@gmail.com", 
-  "pendidikankristenjateng@gmail.com",
-  "asasetiabekti@gmail.com"
+  "pendidikankristenjateng@gmail.com"
 ];
 
 const daftarBerkas = [
@@ -335,7 +331,7 @@ function getMapResponses() {
         kabkota: getVal(row, idx.k),
         satminkal: getVal(row, idx.sm),
         berkas: getVal(row, idx.b),
-        catatan: getVal(row, idx.cat) || 'Belum dicek', 
+        catatan: String(row[idx.cat] || '') || 'Belum dicek',
         statusPrint: getVal(row, idx.stPrint), 
         linkBerkas: getVal(row, idx.fileDoc), 
         sudahKumpul: true 

@@ -350,7 +350,7 @@ function getMapResponses() {
     if (nama) {
       map[nama] = { 
         barisAsli: j + 2, 
-        catatan: getVal(row, idx.cat) || 'Belum dicek', 
+        catatan: String(row[idx.cat] || '') || 'Belum dicek',
         statusPrint: getVal(row, idx.sp), 
         linkSKAM: getVal(row, idx.s), 
         linkLapkin: getVal(row, idx.l), 
